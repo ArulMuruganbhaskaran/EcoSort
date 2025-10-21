@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -24,22 +25,28 @@ interface MapProps {
 }
 
 const Map = ({ centers }: MapProps) => {
-  return (
-    <MapContainer center={[20.5937, 78.9629]} zoom={5} scrollWheelZoom={false} className="w-full h-full">
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      {centers.map(center => (
-        <Marker key={center.name} position={center.coords as L.LatLngExpression}>
-          <Popup>
-            <div className="font-semibold">{center.name}</div>
-            <div>{center.address}</div>
-          </Popup>
-        </Marker>
-      ))}
-    </MapContainer>
+  const displayMap = useMemo(
+    () => (
+      <MapContainer center={[20.5937, 78.9629]} zoom={5} scrollWheelZoom={false} className="w-full h-full">
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        {centers.map(center => (
+          <Marker key={center.name} position={center.coords as L.LatLngExpression}>
+            <Popup>
+              <div className="font-semibold">{center.name}</div>
+              <div>{center.address}</div>
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [centers]
   );
+
+  return <>{displayMap}</>;
 };
 
 export default Map;
