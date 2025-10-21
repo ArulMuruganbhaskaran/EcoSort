@@ -15,25 +15,25 @@ import { Progress } from '@/components/ui/progress';
 const rewards = [
   {
     id: 1,
-    title: '15% Off at The Green Bean Cafe',
+    title: '₹100 Off on Zomato Order',
     points: 1500,
-    imageId: 'reward-voucher-1',
+    imageId: 'reward-zomato',
   },
   {
     id: 2,
-    title: '$5 Voucher for FreshFarm Market',
+    title: '₹150 Off on Myntra',
     points: 2000,
-    imageId: 'reward-voucher-2',
+    imageId: 'reward-myntra',
   },
   {
     id: 3,
-    title: '20% Off at Re:Fill Zero-Waste Store',
-    points: 2500,
-    imageId: 'reward-voucher-3',
+    title: '₹50 Mobile Recharge Voucher',
+    points: 1000,
+    imageId: 'reward-recharge',
   },
   {
     id: 4,
-    title: "Digital Badge: 'Recycling Rookie'",
+    title: "Digital Badge: 'Eco-Warrior'",
     points: 500,
     imageId: 'reward-badge-1',
   },

@@ -13,26 +13,26 @@
       "imageHint": "India map"
     },
     {
-      "id": "reward-voucher-1",
-      "description": "A voucher for a discount on eco-friendly products.",
-      "imageUrl": "https://images.unsplash.com/photo-1453614512568-c4024d13c247?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjb2ZmZWUlMjBzaG9wfGVufDB8fHx8MTc2MDk0MTgwOHww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "coffee shop"
+      "id": "reward-zomato",
+      "description": "A Zomato food delivery voucher.",
+      "imageUrl": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmb29kfGVufDB8fHx8MTcyMjAwMjc3Nnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "Indian food"
     },
     {
-      "id": "reward-voucher-2",
-      "description": "A digital voucher for a local farmer's market.",
-      "imageUrl": "https://images.unsplash.com/photo-1645976442233-bcf005876613?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxmYXJtZXJzJTIwbWFya2V0fGVufDB8fHx8MTc2MDk2ODY0MHww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "farmers market"
+      "id": "reward-myntra",
+      "description": "A Myntra fashion e-commerce voucher.",
+      "imageUrl": "https://images.unsplash.com/photo-1445205170230-053b83016050?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmYXNoaW9ufGVufDB8fHx8MTcyMjAwMjgxNHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fashion shopping"
     },
     {
-      "id": "reward-voucher-3",
-      "description": "A coupon for a zero-waste store.",
-      "imageUrl": "https://images.unsplash.com/photo-1600552456988-d050874822f4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxyZWZpbGwlMjBzdG9yZXxlbnwwfHx8fDE3NjEwMjYxOTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "refill store"
+      "id": "reward-recharge",
+      "description": "A mobile phone recharge voucher.",
+      "imageUrl": "https://images.unsplash.com/photo-1614332287897-c283fa3c35b8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtb2JpbGUlMjByZWNoYXJnZXxlbnwwfHx8fDE3MjIwMDI4NDJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "phone recharge"
     },
     {
       "id": "reward-badge-1",
-      "description": "A digital badge for 'Recycling Rookie'.",
+      "description": "A digital badge for 'Eco-Warrior'.",
       "imageUrl": "https://images.unsplash.com/photo-1528802704307-fb7d0f29ad0d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxicm9uemUlMjBtZWRhbHxlbnwwfHx8fDE3NjEwMjU2MjB8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "bronze medal"
     },
