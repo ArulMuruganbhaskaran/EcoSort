@@ -43,6 +43,23 @@ export default function LeaderboardPage() {
   const { toast } = useToast();
   const currentUser = leaderboardData.find(user => user.isCurrentUser);
 
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({
+        title: 'Rank Copied!',
+        description: 'Your rank has been copied to the clipboard.',
+      });
+    } catch (error) {
+      console.error('Error copying to clipboard:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Copy Failed',
+        description: 'Could not copy rank to clipboard.',
+      });
+    }
+  };
+
   const handleShare = async () => {
     if (!currentUser) return;
 
@@ -58,22 +75,11 @@ export default function LeaderboardPage() {
             await navigator.share(shareData);
         } catch (error) {
             console.error('Error sharing:', error);
+            // Fallback to clipboard if sharing fails
+            await copyToClipboard(shareText);
         }
     } else {
-        try {
-            await navigator.clipboard.writeText(shareText);
-            toast({
-                title: 'Rank Copied!',
-                description: 'Your rank has been copied to the clipboard.',
-            });
-        } catch (error) {
-            console.error('Error copying to clipboard:', error);
-            toast({
-                variant: 'destructive',
-                title: 'Copy Failed',
-                description: 'Could not copy rank to clipboard.',
-            });
-        }
+        await copyToClipboard(shareText);
     }
   };
 
