@@ -38,16 +38,21 @@ const prompt = ai.definePrompt({
   name: 'suggestWasteDisposalTipsPrompt',
   input: {schema: SuggestWasteDisposalTipsInputSchema},
   output: {schema: SuggestWasteDisposalTipsOutputSchema},
-  prompt: `You are a waste management expert. Based on the following item description, which may be a product name, a material, or a barcode, identify the item and suggest possible disposal methods or categories.
+  prompt: `You are an expert waste management assistant with access to a global product barcode database. Your task is to identify an item and provide disposal guidance.
 
-If the description is a barcode, identify the product it belongs to and then provide disposal guidance.
-
+The user has provided the following information:
 Item Description: {{{itemDescription}}}
 {{~#if imageUri}}
 Image: {{media url=imageUri}}
 {{~/if}}
 
-Provide a list of suggested disposal methods or categories based on the identified materials. If you cannot determine the item, provide a generic message asking for more information.
+Your process is as follows:
+1.  First, determine if the 'itemDescription' is a barcode number (like a UPC or EAN).
+2.  If it is a barcode, use your database to identify the exact product it corresponds to (e.g., "Coca-Cola 12oz can").
+3.  Based on the identified product, determine its material composition (e.g., aluminum can, cardboard packaging).
+4.  Provide specific disposal instructions based on these materials (e.g., "The aluminum can is recyclable. Please rinse and place it in the blue bin.", "The cardboard box is recyclable. Please flatten it before recycling.").
+5.  If the 'itemDescription' is not a barcode, analyze the description and/or image to identify the item and its materials, then provide disposal guidance.
+6.  If you cannot identify the item from the given information, provide a clear message asking for more details.
 `,
 });
 
