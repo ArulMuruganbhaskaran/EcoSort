@@ -101,7 +101,7 @@ export default function ScannerForm() {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const codeReader = useRef<BrowserMultiFormatReader | null>(null);
+  const codeReader = useRef(new BrowserMultiFormatReader());
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -134,64 +134,63 @@ export default function ScannerForm() {
       stream.getTracks().forEach(track => track.stop());
       videoRef.current.srcObject = null;
     }
-    if (codeReader.current) {
-      codeReader.current.reset();
-    }
+    codeReader.current.reset();
     setShowCamera(false);
-  };
-
-  const startCamera = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      setHasCameraPermission(true);
-      
-      const videoEl = videoRef.current;
-      if (videoEl) {
-        videoEl.srcObject = stream;
-        
-        videoEl.oncanplay = () => {
-          if (!videoEl || !codeReader.current) return;
-  
-          codeReader.current.decodeFromStream(videoEl, stream, (result, err) => {
-            if (result && videoEl?.srcObject) { 
-              setDescription(result.getText());
-              stopCamera();
-              toast({
-                title: "Barcode Scanned!",
-                description: `The barcode has been entered into the description field.`
-              });
-              setShowCamera(false);
-            }
-            if (err && !['NotFoundException', 'ChecksumException', 'FormatException'].includes(err.name)) {
-              console.error("Barcode scanning error:", err);
-            }
-          });
-        }
-      }
-    } catch (error) {
-      console.error('Error accessing camera:', error);
-      setHasCameraPermission(false);
-      setShowCamera(false);
-      toast({
-        variant: 'destructive',
-        title: 'Camera Access Denied',
-        description: 'Please enable camera permissions in your browser settings.',
-      });
-    }
   };
   
   useEffect(() => {
-    if (showCamera && !capturedImage) {
-      if (!codeReader.current) {
-        codeReader.current = new BrowserMultiFormatReader();
-      }
-      startCamera();
+    if (!showCamera || capturedImage) {
+        return;
     }
+
+    const startCamera = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            setHasCameraPermission(true);
+            
+            const videoEl = videoRef.current;
+            if (videoEl) {
+                videoEl.srcObject = stream;
+                
+                videoEl.oncanplay = () => {
+                  if (!videoEl || !codeReader.current) return;
+          
+                  codeReader.current.decodeFromStream(videoEl, stream, (result, err) => {
+                    if (result && videoEl?.srcObject) { 
+                      setDescription(result.getText());
+                      stopCamera();
+                      toast({
+                        title: "Barcode Scanned!",
+                        description: `The barcode has been entered into the description field.`
+                      });
+                    }
+                    if (err && !['NotFoundException', 'ChecksumException', 'FormatException'].includes(err.name)) {
+                      console.error("Barcode scanning error:", err);
+                    }
+                  });
+                }
+            }
+        } catch (error) {
+            console.error('Error accessing camera:', error);
+            setHasCameraPermission(false);
+            setShowCamera(false);
+            toast({
+                variant: 'destructive',
+                title: 'Camera Access Denied',
+                description: 'Please enable camera permissions in your browser settings.',
+            });
+        }
+    };
+  
+    startCamera();
   
     return () => {
+      // This cleanup runs when the component unmounts or dependencies change
       if (videoRef.current && videoRef.current.srcObject) {
-        stopCamera();
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
       }
+      codeReader.current.reset();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showCamera, capturedImage]);
