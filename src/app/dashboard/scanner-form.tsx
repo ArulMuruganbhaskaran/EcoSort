@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState, useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Camera, Loader2, Paperclip, Recycle, Trash2, Leaf, AlertCircle } from 'lucide-react';
 import { suggestWasteDisposalTips, SuggestWasteDisposalTipsOutput } from '@/ai/flows/suggest-waste-disposal-tips';
 import { Button } from '@/components/ui/button';
@@ -97,7 +97,7 @@ function DisposalTip({ tip }: { tip: string }) {
   }
 
 export default function ScannerForm() {
-  const [state, formAction] = useFormState(handleScanAction, initialState);
+  const [state, formAction] = useActionState(handleScanAction, initialState);
   const { toast } = useToast();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
