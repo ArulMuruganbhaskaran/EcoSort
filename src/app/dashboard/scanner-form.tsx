@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useActionState, useEffect, useRef } from 'react';
@@ -142,20 +143,25 @@ export default function ScannerForm() {
     }
   };
 
-  const startCamera = async () => {
+    const startCamera = async () => {
+    if (!videoRef.current) {
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       setHasCameraPermission(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
+      
+      const videoEl = videoRef.current;
+      if (videoEl) {
+        videoEl.srcObject = stream;
         
-        videoRef.current.oncanplay = () => {
-          if (!videoRef.current) return;
+        videoEl.oncanplay = () => {
+          if (!videoEl) return;
           const localCodeReader = new BrowserMultiFormatReader();
           codeReader.current = localCodeReader;
   
-          localCodeReader.decodeFromStream(videoRef.current, stream, (result, err) => {
-            if (result && videoRef.current?.srcObject) { 
+          localCodeReader.decodeFromStream(videoEl, stream, (result, err) => {
+            if (result && videoEl?.srcObject) { 
               setDescription(result.getText());
               stopCamera();
               toast({
@@ -194,6 +200,20 @@ export default function ScannerForm() {
     }
     setShowCamera(false);
   };
+  
+  useEffect(() => {
+    if (showCamera && !capturedImage) {
+      startCamera();
+    }
+  
+    return () => {
+      // Ensure camera is stopped on component unmount or when showCamera becomes false
+      if (videoRef.current && videoRef.current.srcObject) {
+        stopCamera();
+      }
+    };
+  }, [showCamera, capturedImage]);
+
 
   const handleScanWithCamera = () => {
     setShowCamera(true);
@@ -202,7 +222,7 @@ export default function ScannerForm() {
     if(fileInputRef.current) {
         fileInputRef.current.value = '';
     }
-    startCamera();
+    // startCamera() is now called via useEffect
   };
 
   const captureImage = () => {
@@ -217,7 +237,11 @@ export default function ScannerForm() {
             const dataUrl = canvas.toDataURL('image/png');
             setCapturedImage(dataUrl);
             setImagePreview(dataUrl);
-            stopCamera();
+            // stopCamera(); // Stop tracks but keep the component visible
+            if (videoRef.current && videoRef.current.srcObject) {
+                const stream = videoRef.current.srcObject as MediaStream;
+                stream.getTracks().forEach(track => track.stop());
+            }
             setShowCamera(true); // Keep camera view open to show preview
         }
     }
@@ -226,7 +250,7 @@ export default function ScannerForm() {
   const recaptureImage = () => {
     setCapturedImage(null);
     setImagePreview(null);
-    startCamera();
+    // startCamera() will be called by useEffect
   };
 
   const useImageAndSubmit = () => {
