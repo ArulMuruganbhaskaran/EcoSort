@@ -1,243 +1,167 @@
 /**
- * @fileoverview Firestore Security Rules for the EcoSort application.
+ * @fileoverview Firestore Security Rules for EcoSort Application
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for personal data while allowing public read access to global content.
+ * This ruleset enforces a strict user-ownership model for user-specific data while allowing public read access to shared resources.
  * Administrative privileges are granted based on the existence of a document in the /roles_admin/{userId} collection.
  *
  * Data Structure:
- * - /users/{userId}: Stores user account information; access restricted to the owner (matching UID).
- * - /users/{userId}/scanHistory/{scanHistoryId}: Stores user-specific scan history; access restricted to the owner.
- * - /recyclingCenters/{recyclingCenterId}: Stores public recycling center information; read access is public, write access requires admin.
- * - /rewards/{rewardId}: Stores public reward information; read access is public, write access requires admin.
- * - /users/{userId}/userRewards/{userRewardId}: Stores user-specific redeemed rewards; access restricted to the owner.
- * - /leaderboardEntries/{leaderboardEntryId}: Stores leaderboard entries, publicly readable. Creation should be handled via trusted function.
- * - /educationContent/{educationContentId}: Stores public educational content; read access is public, write access requires admin.
+ * - /users/{userId}: Stores user account information; only accessible by the owning user.
+ * - /users/{userId}/scanHistory/{scanHistoryId}: Stores scan history; only accessible by the owning user.
+ * - /recyclingCenters/{recyclingCenterId}: Stores recycling center data; publicly readable.
+ * - /rewards/{rewardId}: Stores reward data; publicly readable.
+ * - /users/{userId}/userRewards/{userRewardId}: Stores user-redeemed rewards; only accessible by the owning user.
+ * - /leaderboardEntries/{leaderboardEntryId}: Stores leaderboard entries; publicly readable.
+ * - /educationContent/{educationContentId}: Stores educational content; publicly readable.
  * - /roles_admin/{userId}: Indicates admin privileges for a user; existence of a document grants admin role.
  *
  * Key Security Decisions:
- * - User listing is disallowed for privacy.
- * - Public data (recycling centers, rewards, education content) is readable by all.
- * - Admin roles are determined by document existence in `/roles_admin/{userId}`.
- * - Leaderboard entries are publicly accessible for reads but create/update/delete are not exposed to client (should be done via trusted functions).
+ * - User listing is disallowed.
+ * - Public read access is granted to /recyclingCenters, /rewards, /leaderboardEntries, and /educationContent.
+ * - Admin privileges are determined by the existence of a document in /roles_admin/{userId}.
  *
  * Denormalization for Authorization:
- * - Leaderboard entries contain the userId to simplify queries and avoid collection group queries.
- *
- * Structural Segregation:
- * - Public data (recycling centers, rewards, education content) is stored in top-level collections for easy public listing.
+ * - Leaderboard entries include a denormalized userId to simplify querying and authorization.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Grants access to user account documents located at `/users/{userId}`.
+     * @description Secures user account data, allowing only the owning user to read and write their own data.
      * @path /users/{userId}
-     * @allow (create) - Allows a user to create their own user document if the userId matches their auth UID.
-     * @allow (get, update, delete) - Allows a user to read, update, and delete their own user document if the userId matches their auth UID.
-     * @deny (create) - Denies a user from creating a user document with a userId that does not match their auth UID.
-     * @deny (get, update, delete) - Denies a user from reading, updating, or deleting another user's document.
-     * @principle Enforces document ownership for user accounts.
+     * @allow (create) - User with UID 'user123' can create their account with matching userId in the document data.
+     * @allow (get, update, delete) - User with UID 'user123' can read, update, and delete their own account.
+     * @deny (create, get, update, delete) - User with UID 'otherUser' cannot access 'user123' account.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
-
-      function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
-      allow list: if false; // User listing is disallowed for privacy.
+      allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow update: if isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Grants access to scan history documents located at `/users/{userId}/scanHistory/{scanHistoryId}`.
+     * @description Secures scan history subcollection, allowing only the owning user to read and write their scan history.
      * @path /users/{userId}/scanHistory/{scanHistoryId}
-     * @allow (create, get, list, update, delete) - Allows a user to create, read, list, update, and delete their own scan history documents if the userId matches their auth UID.
-     * @deny (create, get, list, update, delete) - Denies a user from accessing another user's scan history documents.
-     * @principle Enforces document ownership for scan history entries.
+     * @allow (create, get, update, delete) - User with UID 'user123' can manage their own scan history entries.
+     * @deny (create, get, update, delete) - User with UID 'otherUser' cannot access 'user123' scan history.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/scanHistory/{scanHistoryId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
-
-        function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId) ;
+      allow update: if isOwner(userId) && resource != null;
+      allow delete: if isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Grants read access to recycling center documents located at `/recyclingCenters/{recyclingCenterId}`. Write access is restricted to admins.
+     * @description Allows public read access to recycling center data, but restricts creation, update, and deletion to admins.
      * @path /recyclingCenters/{recyclingCenterId}
-     * @allow (get, list) - Allows any user to read recycling center documents.
-     * @allow (create, update, delete) - Allows admins to create, update, and delete recycling center documents.
-     * @deny (create, update, delete) - Denies non-admins from creating, updating, and deleting recycling center documents.
-     * @principle Allows public read access to recycling center information while restricting write access to admins.
+     * @allow (get, list) - Any user can read recycling center information.
+     * @allow (create, update, delete) - Only users with admin privileges (document exists in /roles_admin/{uid}) can modify recycling center data.
+     * @deny (create, update, delete) - Users without admin privileges cannot modify recycling center data.
+     * @principle Public read access with admin-only writes.
      */
     match /recyclingCenters/{recyclingCenterId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isAdmin() {
-        return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+        return request.auth != null && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
       }
-
-        function isExistingAdmin() {
-          return isAdmin() && resource != null;
-      }
-
-      allow get: if true;
-      allow list: if true;
+      allow get, list: if true;
       allow create: if isAdmin();
-      allow update: if isExistingAdmin();
-      allow delete: if isExistingAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Grants read access to reward documents located at `/rewards/{rewardId}`. Write access is restricted to admins.
+     * @description Allows public read access to reward data, but restricts creation, update, and deletion to admins.
      * @path /rewards/{rewardId}
-     * @allow (get, list) - Allows any user to read reward documents.
-     * @allow (create, update, delete) - Allows admins to create, update, and delete reward documents.
-     * @deny (create, update, delete) - Denies non-admins from creating, updating, and deleting reward documents.
-     * @principle Allows public read access to reward information while restricting write access to admins.
+     * @allow (get, list) - Any user can read reward information.
+     * @allow (create, update, delete) - Only users with admin privileges can modify reward data.
+     * @deny (create, update, delete) - Users without admin privileges cannot modify reward data.
+     * @principle Public read access with admin-only writes.
      */
     match /rewards/{rewardId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isAdmin() {
-        return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+        return request.auth != null && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
       }
-
-        function isExistingAdmin() {
-          return isAdmin() && resource != null;
-      }
-
-      allow get: if true;
-      allow list: if true;
+      allow get, list: if true;
       allow create: if isAdmin();
-      allow update: if isExistingAdmin();
-      allow delete: if isExistingAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
 
     /**
-     * @description Grants access to user reward documents located at `/users/{userId}/userRewards/{userRewardId}`.
+     * @description Secures user reward data, allowing only the owning user to read and write their own redeemed rewards.
      * @path /users/{userId}/userRewards/{userRewardId}
-     * @allow (create, get, list, update, delete) - Allows a user to create, read, list, update, and delete their own user reward documents if the userId matches their auth UID.
-     * @deny (create, get, list, update, delete) - Denies a user from accessing another user's user reward documents.
-     * @principle Enforces document ownership for user rewards.
+     * @allow (create, get, update, delete) - User with UID 'user123' can manage their own redeemed rewards.
+     * @deny (create, get, update, delete) - User with UID 'otherUser' cannot access 'user123' redeemed rewards.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/userRewards/{userRewardId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
-
-        function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) && resource != null;
+      allow delete: if isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Grants read access to leaderboard entry documents located at `/leaderboardEntries/{leaderboardEntryId}`.
+     * @description Allows public read access to leaderboard entries, but restricts creation, update, and deletion to a trusted function (not directly from the client).
      * @path /leaderboardEntries/{leaderboardEntryId}
-     * @allow (get, list) - Allows any user to read leaderboard entry documents.
-     * @deny (create, update, delete) - Denies any client-side creation, update, or deletion of leaderboard entries. These operations should be performed by a trusted environment.
-     * @principle Allows public read access to leaderboard information while restricting write access.
+     * @allow (get, list) - Any user can read leaderboard information.
+     * @allow (create, update, delete) - No direct client writes allowed.
+     * @principle Public read access with function-only writes.
      */
     match /leaderboardEntries/{leaderboardEntryId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false; // Leaderboard entries should be created via a trusted function.
-      allow update: if false; // Leaderboard entries should be updated via a trusted function.
-      allow delete: if false; // Leaderboard entries should be deleted via a trusted function.
+      allow get, list: if true;
+      allow create, update, delete: if false; // Only trusted functions can modify leaderboard data.
     }
 
     /**
-     * @description Grants read access to education content documents located at `/educationContent/{educationContentId}`. Write access is restricted to admins.
+     * @description Allows public read access to educational content, but restricts creation, update, and deletion to admins.
      * @path /educationContent/{educationContentId}
-     * @allow (get, list) - Allows any user to read education content documents.
-     * @allow (create, update, delete) - Allows admins to create, update, and delete education content documents.
-     * @deny (create, update, delete) - Denies non-admins from creating, updating, and deleting education content documents.
-     * @principle Allows public read access to educational content while restricting write access to admins.
+     * @allow (get, list) - Any user can read educational content.
+     * @allow (create, update, delete) - Only users with admin privileges can modify educational content.
+     * @deny (create, update, delete) - Users without admin privileges cannot modify educational content.
+     * @principle Public read access with admin-only writes.
      */
     match /educationContent/{educationContentId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isAdmin() {
-        return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+        return request.auth != null && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
       }
-
-        function isExistingAdmin() {
-          return isAdmin() && resource != null;
-      }
-
-      allow get: if true;
-      allow list: if true;
+      allow get, list: if true;
       allow create: if isAdmin();
-      allow update: if isExistingAdmin();
-      allow delete: if isExistingAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
     }
 
-    /**
-     * @description Grants admin privileges based on the existence of a document at `/roles_admin/{userId}`.
-     * @path /roles_admin/{userId}
-     * @allow (get, create, update, delete) - Allows a user to read, create, update, or delete their own admin role document if the userId matches their auth UID.
-     * @deny (get, create, update, delete) - Denies a user from accessing another user's admin role document.
-     * @principle Enforces admin role management based on document existence.
-     */
-    match /roles_admin/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
+      /**
+       * @description Manages admin role assignments via document existence.
+       * @path /roles_admin/{userId}
+       * @allow create, get, delete - Only the user themselves can create, check, or delete their admin role.
+       */
+      match /roles_admin/{userId} {
+         function isOwner(userId) {
+           return request.auth != null && request.auth.uid == userId;
+         }
+         allow get: if isOwner(userId);
+         allow list: if false;
+         allow create: if isOwner(userId);
+         allow update: if false;
+         allow delete: if isOwner(userId);
       }
-
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-
-        function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if false; // Do not allow listing of admin roles
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
   }
 }
