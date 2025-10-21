@@ -5,15 +5,15 @@ import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
-// This is a workaround for a known issue with Leaflet and Webpack.
-// It prevents the default icon from being requested incorrectly.
-// @ts-ignore
-delete L.Icon.Default.prototype._getIconUrl;
-
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: require('leaflet/dist/images/marker-icon-2x.png').default,
-  iconUrl: require('leaflet/dist/images/marker-icon.png').default,
-  shadowUrl: require('leaflet/dist/images/marker-shadow.png').default,
+// Create a custom icon instance, bypassing the default.
+const customIcon = L.icon({
+  iconUrl: require('leaflet/dist/images/marker-icon.png').default.src,
+  iconRetinaUrl: require('leaflet/dist/images/marker-icon-2x.png').default.src,
+  shadowUrl: require('leaflet/dist/images/marker-shadow.png').default.src,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
 });
 
 
@@ -64,7 +64,7 @@ const Map = ({ centers }: MapProps) => {
       const markers: L.Marker[] = [];
       // Add new markers
       centers.forEach(center => {
-        const marker = L.marker(center.coords as L.LatLngExpression)
+        const marker = L.marker(center.coords as L.LatLngExpression, { icon: customIcon }) // Use the custom icon
           .bindPopup(
             `<div class="font-semibold">${center.name}</div><div>${center.address}</div>`
           );
