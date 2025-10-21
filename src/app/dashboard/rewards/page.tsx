@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { Trophy } from 'lucide-react';
-import { doc, runTransaction, serverTimestamp, onSnapshot, collection } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, onSnapshot, collection, setDoc } from 'firebase/firestore';
 
 import {
   Card,
@@ -55,6 +55,7 @@ const rewards = [
   ];
 
 const nextRewardTier = 2000;
+const NEW_USER_POINTS = 500;
 
 export default function RewardsPage() {
   const { toast } = useToast();
@@ -83,7 +84,18 @@ export default function RewardsPage() {
         if (doc.exists()) {
           setUserPoints(doc.data().ecoPoints || 0);
         } else {
-          setUserPoints(0);
+            // Document doesn't exist, so create it for the new user.
+            const userData = {
+                ecoPoints: NEW_USER_POINTS,
+                email: user.email,
+                username: user.displayName,
+                registrationDate: user.metadata.creationTime || new Date().toISOString(),
+            };
+            setDoc(userRef, userData).then(() => {
+                setUserPoints(NEW_USER_POINTS);
+            }).catch(e => {
+                console.error("Error creating user document:", e);
+            });
         }
         setIsUserDocLoading(false);
       }, (error) => {
