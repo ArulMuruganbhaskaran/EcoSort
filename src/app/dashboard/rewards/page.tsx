@@ -1,5 +1,9 @@
+'use client';
+
 import Image from 'next/image';
 import { Trophy } from 'lucide-react';
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
+
 import {
   Card,
   CardContent,
@@ -11,38 +15,105 @@ import {
 import { Button } from '@/components/ui/button';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { Progress } from '@/components/ui/progress';
+import { useAuth, useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const rewards = [
   {
-    id: 1,
+    id: 'zomato-100',
     title: '₹100 Off on Zomato Order',
     points: 1500,
     imageId: 'reward-zomato',
   },
   {
-    id: 2,
+    id: 'myntra-150',
     title: '₹150 Off on Myntra',
     points: 2000,
     imageId: 'reward-myntra',
   },
   {
-    id: 3,
+    id: 'recharge-50',
     title: '₹50 Mobile Recharge Voucher',
     points: 1000,
     imageId: 'reward-recharge',
   },
   {
-    id: 4,
+    id: 'badge-eco-warrior',
     title: "Digital Badge: 'Eco-Warrior'",
     points: 500,
     imageId: 'reward-badge-1',
   },
 ];
 
-const userPoints = 1780;
 const nextRewardTier = 2000;
 
 export default function RewardsPage() {
+  const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userData, isLoading: isUserDocLoading } = useDoc<{ ecoPoints: number }>(userDocRef);
+
+  const userPoints = userData?.ecoPoints ?? 0;
+
+  const handleRedeem = async (reward: (typeof rewards)[0]) => {
+    if (!user || !firestore) {
+        toast({ variant: 'destructive', title: 'You must be logged in to redeem rewards.' });
+        return;
+    }
+    if (userPoints < reward.points) {
+        toast({ variant: 'destructive', title: 'Not enough points' });
+        return;
+    }
+
+    const userRef = doc(firestore, 'users', user.uid);
+    const userRewardRef = doc(firestore, 'users', user.uid, 'userRewards', `${reward.id}-${Date.now()}`);
+
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const userDoc = await transaction.get(userRef);
+            if (!userDoc.exists()) {
+                throw "User document does not exist!";
+            }
+            
+            const currentPoints = userDoc.data().ecoPoints || 0;
+            if (currentPoints < reward.points) {
+                throw "You don't have enough points to redeem this reward.";
+            }
+
+            const newPoints = currentPoints - reward.points;
+            transaction.update(userRef, { ecoPoints: newPoints });
+
+            transaction.set(userRewardRef, {
+                rewardId: reward.id,
+                redemptionDate: serverTimestamp(),
+                rewardName: reward.title,
+                pointsCost: reward.points,
+            });
+        });
+
+        toast({
+            title: 'Reward Redeemed!',
+            description: `You have successfully redeemed "${reward.title}".`,
+        });
+    } catch (e: any) {
+        console.error("Redemption failed: ", e);
+        toast({
+            variant: 'destructive',
+            title: 'Redemption Failed',
+            description: e.message || 'There was a problem redeeming your reward.',
+        });
+    }
+  };
+
+  const isLoading = isUserLoading || isUserDocLoading;
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
@@ -55,16 +126,29 @@ export default function RewardsPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardDescription>Your EcoPoints Balance</CardDescription>
-            <CardTitle className="text-4xl font-bold">{userPoints.toLocaleString()} pts</CardTitle>
+            {isLoading ? (
+                <Skeleton className="h-10 w-48 mt-1" />
+            ) : (
+                <CardTitle className="text-4xl font-bold">{userPoints.toLocaleString()} pts</CardTitle>
+            )}
           </div>
           <Trophy className="h-12 w-12 text-primary" />
         </CardHeader>
         <CardContent>
             <div className="space-y-2">
-                <Progress value={(userPoints / nextRewardTier) * 100} />
-                <p className="text-sm text-muted-foreground">
-                    You are {nextRewardTier - userPoints} points away from your next reward tier!
-                </p>
+                {isLoading ? (
+                    <>
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-3/4" />
+                    </>
+                ) : (
+                    <>
+                        <Progress value={(userPoints / nextRewardTier) * 100} />
+                        <p className="text-sm text-muted-foreground">
+                            You are {Math.max(0, nextRewardTier - userPoints)} points away from your next reward tier!
+                        </p>
+                    </>
+                )}
             </div>
         </CardContent>
       </Card>
@@ -100,7 +184,9 @@ export default function RewardsPage() {
                   <div className="font-bold text-primary">
                     {reward.points.toLocaleString()} pts
                   </div>
-                  <Button disabled={!canRedeem}>Redeem</Button>
+                  <Button onClick={() => handleRedeem(reward)} disabled={!canRedeem || isLoading}>
+                    Redeem
+                  </Button>
                 </CardFooter>
               </Card>
             );
