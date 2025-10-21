@@ -140,21 +140,24 @@ export default function RewardsPage() {
         if (userDoc.exists()) {
             currentPoints = userDoc.data().ecoPoints || 0;
         } else {
-            // If doc doesn't exist in transaction, create it with new user points
-            currentPoints = NEW_USER_POINTS; 
+            // This case should ideally be handled by the useEffect, but as a fallback:
+            currentPoints = NEW_USER_POINTS;
         }
+        
+        let newPoints;
+        const isGift = reward.id === 'badge-green-starter';
 
-        if (currentPoints < reward.points) {
-            throw new Error("You don't have enough points to redeem this reward.");
+        if (isGift) {
+            newPoints = currentPoints + reward.points;
+        } else {
+            if (currentPoints < reward.points) {
+                throw new Error("You don't have enough points to redeem this reward.");
+            }
+            newPoints = currentPoints - reward.points;
         }
-
-        const newPoints = currentPoints - reward.points;
         
         const userData = {
             ecoPoints: newPoints,
-            email: user.email,
-            username: user.displayName,
-            registrationDate: user.metadata.creationTime || new Date().toISOString(),
         };
 
         // Use transaction.set with merge:true which acts as set or update.
@@ -164,7 +167,7 @@ export default function RewardsPage() {
             rewardId: reward.id,
             redemptionDate: serverTimestamp(),
             rewardName: reward.title,
-            pointsCost: reward.points,
+            pointsCost: isGift ? -reward.points : reward.points, // Store as negative for gifts
         });
     }).then(() => {
         toast({
@@ -244,7 +247,9 @@ export default function RewardsPage() {
               (img) => img.id === reward.imageId
             );
             const isRedeemed = redeemedRewardIds.has(reward.id);
-            const canRedeem = userPoints >= reward.points;
+            const isGift = reward.id === 'badge-green-starter';
+            // User can always redeem a gift if not already redeemed.
+            const canRedeem = isGift ? !isRedeemed : userPoints >= reward.points;
 
             return (
               <Card key={reward.id} className="flex flex-col">
@@ -271,7 +276,10 @@ export default function RewardsPage() {
                 </CardContent>
                 <CardFooter className="flex justify-between items-center">
                   <div className="font-bold text-primary">
-                    {reward.points > 0 ? `${reward.points.toLocaleString()} pts` : 'Free'}
+                    {isGift
+                        ? `+${reward.points.toLocaleString()} pts Gift`
+                        : `${reward.points.toLocaleString()} pts`
+                    }
                   </div>
                   <Button onClick={() => handleRedeem(reward)} disabled={!canRedeem || isLoading || isRedeemed}>
                     {isRedeemed ? 'Redeemed' : 'Redeem'}
