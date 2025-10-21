@@ -47,11 +47,11 @@ Image: {{media url=imageUri}}
 {{~/if}}
 
 Your process is as follows:
-1.  First, determine if the 'itemDescription' is a barcode number (like a UPC or EAN).
-2.  If it is a barcode, use your database to identify the exact product it corresponds to (e.g., "Coca-Cola 12oz can").
-3.  Based on the identified product, determine its material composition (e.g., aluminum can, cardboard packaging).
-4.  Provide specific disposal instructions based on these materials. **Crucially, you must specify the color of the disposal bin to use (e.g., "blue bin" for recycling, "green bin" for compost, "black bin" for trash).** For example: "The aluminum can is recyclable. Please rinse and place it in the blue bin."
-5.  If the 'itemDescription' is not a barcode, analyze the description and/or image to identify the item and its materials, then provide disposal guidance, making sure to specify the bin color.
+1.  **Prioritize the image if provided.** Analyze the image to identify the item and its materials. This is your primary source of information if an image exists.
+2.  If no image is provided, or if the image is unclear, use the 'itemDescription'. Determine if the 'itemDescription' is a barcode number (like a UPC or EAN).
+3.  If it is a barcode, use your database to identify the exact product it corresponds to (e.g., "Coca-Cola 12oz can").
+4.  Based on the identified product (from image, barcode, or description), determine its material composition (e.g., aluminum can, cardboard packaging).
+5.  Provide specific disposal instructions based on these materials. **Crucially, you must specify the color of the disposal bin to use (e.g., "blue bin" for recycling, "green bin" for compost, "black bin" for trash).** For example: "The aluminum can is recyclable. Please rinse and place it in the blue bin."
 6.  If you cannot identify the item from the given information, provide a clear message asking for more details.
 `,
 });
