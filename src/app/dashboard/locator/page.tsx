@@ -17,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const recyclingCenters = [
   {
