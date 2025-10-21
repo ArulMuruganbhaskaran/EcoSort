@@ -1,3 +1,5 @@
+
+'use client';
 import Image from 'next/image';
 import { MapPin, Phone, Clock } from 'lucide-react';
 import {
