@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Trophy } from 'lucide-react';
-import { doc, runTransaction, serverTimestamp, onSnapshot } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, onSnapshot, Transaction } from 'firebase/firestore';
 
 import {
   Card,
@@ -17,7 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { Progress } from '@/components/ui/progress';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -72,8 +72,6 @@ export default function RewardsPage() {
         if (doc.exists()) {
           setUserPoints(doc.data().ecoPoints || 0);
         } else {
-          // If the document doesn't exist, maybe it hasn't been created yet.
-          // We can assume 0 points until it's created.
           setUserPoints(0);
         }
         setIsUserDocLoading(false);
@@ -102,56 +100,70 @@ export default function RewardsPage() {
     const userRef = doc(firestore, 'users', user.uid);
     const userRewardRef = doc(firestore, 'users', user.uid, 'userRewards', `${reward.id}-${Date.now()}`);
 
-    try {
-        await runTransaction(firestore, async (transaction) => {
-            const userDoc = await transaction.get(userRef);
-            
-            let currentPoints = 0;
+    const transactionLogic = async (transaction: Transaction) => {
+        const userDoc = await transaction.get(userRef);
+        let currentPoints = 0;
+        if (userDoc.exists()) {
+            currentPoints = userDoc.data().ecoPoints || 0;
+        }
 
-            if (userDoc.exists()) {
-                currentPoints = userDoc.data().ecoPoints || 0;
-            }
+        if (currentPoints < reward.points) {
+            throw new Error("You don't have enough points to redeem this reward.");
+        }
 
-            if (currentPoints < reward.points) {
-                throw new Error("You don't have enough points to redeem this reward.");
-            }
+        const newPoints = currentPoints - reward.points;
+        const newUserData = {
+            ecoPoints: newPoints,
+            email: user.email,
+            username: user.displayName,
+            registrationDate: new Date().toISOString(),
+        };
 
-            const newPoints = currentPoints - reward.points;
-            
-            if (userDoc.exists()) {
-                transaction.update(userRef, { ecoPoints: newPoints });
-            } else {
-                // If user doc doesn't exist, create it. This can happen for new users.
-                // We assume they start with some points if redeeming a free item,
-                // but the logic here will deduct from 0 if needed.
-                transaction.set(userRef, { 
-                    ecoPoints: newPoints,
-                    email: user.email,
-                    username: user.displayName,
-                    registrationDate: new Date().toISOString(),
-                });
-            }
+        if (userDoc.exists()) {
+            transaction.update(userRef, { ecoPoints: newPoints });
+        } else {
+            transaction.set(userRef, newUserData);
+        }
 
-            transaction.set(userRewardRef, {
-                rewardId: reward.id,
-                redemptionDate: serverTimestamp(),
-                rewardName: reward.title,
-                pointsCost: reward.points,
+        transaction.set(userRewardRef, {
+            rewardId: reward.id,
+            redemptionDate: serverTimestamp(),
+            rewardName: reward.title,
+            pointsCost: reward.points,
+        });
+
+        return newUserData;
+    };
+    
+    runTransaction(firestore, transactionLogic)
+        .then(() => {
+            toast({
+                title: 'Reward Redeemed!',
+                description: `You have successfully redeemed "${reward.title}".`,
             });
+        })
+        .catch((e: any) => {
+            if (e.message.includes("enough points")) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Redemption Failed',
+                    description: e.message,
+                });
+            } else {
+                // This is likely a permissions error.
+                // We emit a detailed error for the listener to catch.
+                const permissionError = new FirestorePermissionError({
+                    path: userRef.path, // The primary path being written to.
+                    operation: 'write', // A transaction can be a create or update.
+                    // We don't have the final data state, but we can provide the intent.
+                    requestResourceData: { 
+                        ecoPoints: `(new balance)`,
+                        redeemedReward: reward.title 
+                    }
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            }
         });
-
-        toast({
-            title: 'Reward Redeemed!',
-            description: `You have successfully redeemed "${reward.title}".`,
-        });
-    } catch (e: any) {
-        console.error("Redemption failed: ", e);
-        toast({
-            variant: 'destructive',
-            title: 'Redemption Failed',
-            description: e.message || 'There was a problem redeeming your reward.',
-        });
-    }
   };
 
   const isLoading = isUserLoading || isUserDocLoading;
