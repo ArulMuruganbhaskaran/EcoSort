@@ -1,0 +1,224 @@
+/**
+ * @fileoverview Firestore Security Rules for the EcoSort application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for personal data while allowing public read access to shared resources.
+ * Administrative privileges are granted based on the existence of a document in the /roles_admin/{userId} collection.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user account information; access restricted to the owner.
+ * - /users/{userId}/scanHistory/{scanHistoryId}: Stores scan history; access restricted to the owner.
+ * - /recyclingCenters/{recyclingCenterId}: Stores recycling center information; publicly readable.
+ * - /rewards/{rewardId}: Stores reward information; publicly readable.
+ * - /users/{userId}/userRewards/{userRewardId}: Stores user rewards; access restricted to the owner.
+ * - /leaderboardEntries/{leaderboardEntryId}: Stores leaderboard entries; publicly readable.
+ * - /educationContent/{educationContentId}: Stores educational content; publicly readable.
+ * - /roles_admin/{userId}: Indicates admin privileges; existence of a document grants admin role.
+ *
+ * Key Security Decisions:
+ * - User data is strictly owned and controlled by the individual user.
+ * - Recycling centers, rewards, leaderboard entries, and education content are publicly readable.
+ * - Administrative privileges are granted based on document existence in `/roles_admin/{userId}`.
+ * - Listing of user-owned subcollections is allowed only to the owner.
+ * - No complex data validation is performed in this prototype; the focus is on authorization.
+ *
+ * Denormalization for Authorization:
+ * - Leaderboard entries contain a denormalized `userId` to simplify querying.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the user is signed in.
+     * @return {boolean} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the requesting user is the owner of the resource.
+     * @param {string} userId The user ID to compare against the request's auth UID.
+     * @return {boolean} True if the user is the owner, false otherwise.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+     /**
+      * @description Checks if the requesting user is an existing owner of the resource.
+      * @param {string} userId The user ID to compare against the request's auth UID.
+      * @return {boolean} True if the user is the owner, false otherwise.
+      */
+    function isExistingOwner(userId) {
+       return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Checks if the user has admin privileges by verifying the existence of a document in /roles_admin/{userId}.
+     * @return {boolean} True if the user is an admin, false otherwise.
+     */
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * @description Rules for /users/{userId} collection.
+     * @path /users/{userId}
+     * @allow (create) User with ID 'user123' creates their own account.
+     *   - request.auth.uid: 'user123'
+     *   - resource.data.id: 'user123'
+     * @deny (create) User with ID 'user123' tries to create an account for 'user456'.
+     *   - request.auth.uid: 'user123'
+     *   - resource.data.id: 'user456'
+     * @principle Enforces document ownership for writes, ensures users can only create their own account.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Prevent listing of all users.
+
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id; // Enforce immutability of userId
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for /users/{userId}/scanHistory/{scanHistoryId} collection.
+     * @path /users/{userId}/scanHistory/{scanHistoryId}
+     * @allow (create) User with ID 'user123' creates a scan history entry.
+     *   - request.auth.uid: 'user123'
+     *   - resource.data.userId: 'user123'
+     * @deny (create) User with ID 'user123' tries to create a scan history entry for 'user456'.
+     *   - request.auth.uid: 'user123'
+     *   - resource.data.userId: 'user456'
+     * @principle Restricts access to a user's own scan history.
+     */
+    match /users/{userId}/scanHistory/{scanHistoryId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for /recyclingCenters/{recyclingCenterId} collection.
+     * @path /recyclingCenters/{recyclingCenterId}
+     * @allow (get) Any user can retrieve recycling center data.
+     *   - request.auth: null or any user
+     * @allow (list) Any user can list recycling centers.
+     *   - request.auth: null or any user
+     * @deny (create) Non-admin user tries to create a recycling center.
+     *   - request.auth.uid: 'user123'
+     * @allow (create) Admin user creates a new recycling center.
+     *   - (Assumes the existence of /roles_admin/{request.auth.uid})
+     * @principle Allows public read access and restricts write access to admins.
+     */
+    match /recyclingCenters/{recyclingCenterId} {
+      allow get: if true;
+      allow list: if true;
+
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Rules for /rewards/{rewardId} collection.
+     * @path /rewards/{rewardId}
+     * @allow (get) Any user can retrieve reward data.
+     *   - request.auth: null or any user
+     * @allow (list) Any user can list rewards.
+     *   - request.auth: null or any user
+     * @deny (create) Non-admin user tries to create a reward.
+     *   - request.auth.uid: 'user123'
+     * @allow (create) Admin user creates a new reward.
+     *   - (Assumes the existence of /roles_admin/{request.auth.uid})
+     * @principle Allows public read access and restricts write access to admins.
+     */
+    match /rewards/{rewardId} {
+      allow get: if true;
+      allow list: if true;
+
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Rules for /users/{userId}/userRewards/{userRewardId} collection.
+     * @path /users/{userId}/userRewards/{userRewardId}
+     * @allow (get) User with ID 'user123' retrieves their own user reward.
+     *   - request.auth.uid: 'user123'
+     * @deny (get) User with ID 'user123' tries to retrieve a user reward for 'user456'.
+     *   - request.auth.uid: 'user123'
+     * @principle Restricts access to a user's own redeemed rewards.
+     */
+    match /users/{userId}/userRewards/{userRewardId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for /leaderboardEntries/{leaderboardEntryId} collection.
+     * @path /leaderboardEntries/{leaderboardEntryId}
+     * @allow (get) Any user can retrieve leaderboard entry data.
+     *   - request.auth: null or any user
+     * @allow (list) Any user can list leaderboard entries.
+     *   - request.auth: null or any user
+     * @principle Allows public read access to leaderboard entries.
+     */
+    match /leaderboardEntries/{leaderboardEntryId} {
+      allow get: if true;
+      allow list: if true;
+
+      allow create: if false; // Creation only by trusted function.
+      allow update: if false; // No updates allowed from client.
+      allow delete: if false; // No deletes allowed from client.
+    }
+
+    /**
+     * @description Rules for /educationContent/{educationContentId} collection.
+     * @path /educationContent/{educationContentId}
+     * @allow (get) Any user can retrieve education content data.
+     *   - request.auth: null or any user
+     * @allow (list) Any user can list education content.
+     *   - request.auth: null or any user
+     * @deny (create) Non-admin user tries to create education content.
+     *   - request.auth.uid: 'user123'
+     * @allow (create) Admin user creates new education content.
+     *   - (Assumes the existence of /roles_admin/{request.auth.uid})
+     * @principle Allows public read access and restricts write access to admins.
+     */
+    match /educationContent/{educationContentId} {
+      allow get: if true;
+      allow list: if true;
+
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+     /**
+      * @description Rules for /roles_admin/{userId} collection.
+      * @path /roles_admin/{userId}
+      * @allow (create) User with ID 'user123' can be assigned an admin role
+      * @deny (create) User with ID 'user123' cannot create an admin role for others
+      * @principle Restricts access to admin role assignments to other admins or a backend service
+      */
+     match /roles_admin/{userId} {
+       allow get: if isAdmin();
+       allow list: if false;
+
+       allow create: if isAdmin();
+       allow update: if false;
+       allow delete: if isAdmin() && resource != null;
+     }
+  }
+}

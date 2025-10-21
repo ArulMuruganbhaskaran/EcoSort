@@ -1,0 +1,432 @@
+{
+  "entities": {
+    "UserAccount": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserAccount",
+      "type": "object",
+      "description": "Represents a user account within the EcoSort application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user account."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "username": {
+          "type": "string",
+          "description": "Username chosen by the user."
+        },
+        "registrationDate": {
+          "type": "string",
+          "description": "Date and time when the user registered.",
+          "format": "date-time"
+        },
+        "lastLogin": {
+          "type": "string",
+          "description": "Date and time of the user's last login.",
+          "format": "date-time"
+        },
+        "ecoPoints": {
+          "type": "number",
+          "description": "The number of EcoPoints the user has accumulated."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "username",
+        "registrationDate"
+      ]
+    },
+    "RecyclingCenter": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RecyclingCenter",
+      "type": "object",
+      "description": "Represents a recycling center location.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the recycling center."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the recycling center."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Latitude coordinate of the recycling center."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Longitude coordinate of the recycling center."
+        },
+        "address": {
+          "type": "string",
+          "description": "Full address of the recycling center."
+        },
+        "wasteTypesAccepted": {
+          "type": "array",
+          "description": "List of waste types accepted at this center.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "operatingHours": {
+          "type": "string",
+          "description": "Operating hours of the recycling center."
+        },
+        "contactDetails": {
+          "type": "string",
+          "description": "Contact details of the recycling center."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "latitude",
+        "longitude",
+        "address"
+      ]
+    },
+    "ScanHistory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ScanHistory",
+      "type": "object",
+      "description": "Represents a user's scan history of items.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the scan history entry."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserAccount. (Relationship: UserAccount 1:N ScanHistory)"
+        },
+        "scanDate": {
+          "type": "string",
+          "description": "Date and time when the item was scanned.",
+          "format": "date-time"
+        },
+        "itemDescription": {
+          "type": "string",
+          "description": "Description of the scanned item."
+        },
+        "materialType": {
+          "type": "string",
+          "description": "The material type of the item identified by ML model."
+        },
+        "disposalInstructions": {
+          "type": "string",
+          "description": "Instructions on how to dispose of the item."
+        },
+        "ecoPointsEarned": {
+          "type": "number",
+          "description": "EcoPoints earned for this scan."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "scanDate",
+        "itemDescription",
+        "materialType",
+        "disposalInstructions"
+      ]
+    },
+    "Reward": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Reward",
+      "type": "object",
+      "description": "Represents a reward that users can redeem.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the reward."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the reward."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the reward."
+        },
+        "ecoPointsRequired": {
+          "type": "number",
+          "description": "Number of EcoPoints required to redeem the reward."
+        },
+        "rewardType": {
+          "type": "string",
+          "description": "Type of reward (e.g., discount, voucher)."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Image URL for the reward."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "ecoPointsRequired",
+        "rewardType"
+      ]
+    },
+    "UserReward": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserReward",
+      "type": "object",
+      "description": "Represents a reward that a user has redeemed.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user reward."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserAccount. (Relationship: UserAccount 1:N UserReward)"
+        },
+        "rewardId": {
+          "type": "string",
+          "description": "Reference to Reward. (Relationship: Reward 1:N UserReward)"
+        },
+        "redemptionDate": {
+          "type": "string",
+          "description": "Date and time when the reward was redeemed.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "rewardId",
+        "redemptionDate"
+      ]
+    },
+    "LeaderboardEntry": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "LeaderboardEntry",
+      "type": "object",
+      "description": "Represents an entry in the community leaderboard.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the leaderboard entry."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserAccount. (Relationship: UserAccount 1:N LeaderboardEntry)"
+        },
+        "rank": {
+          "type": "number",
+          "description": "The user's rank on the leaderboard."
+        },
+        "score": {
+          "type": "number",
+          "description": "The user's score for the leaderboard."
+        },
+        "leaderboardType": {
+          "type": "string",
+          "description": "The type of leaderboard (e.g., city, college, organization)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "rank",
+        "score",
+        "leaderboardType"
+      ]
+    },
+    "EducationContent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "EducationContent",
+      "type": "object",
+      "description": "Represents a piece of educational content about waste management and sustainability.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the educational content."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the content."
+        },
+        "contentType": {
+          "type": "string",
+          "description": "Type of content (e.g., article, video, infographic)."
+        },
+        "contentUrl": {
+          "type": "string",
+          "description": "URL of the content."
+        },
+        "publicationDate": {
+          "type": "string",
+          "description": "Date when the content was published.",
+          "format": "date-time"
+        },
+        "topic": {
+          "type": "string",
+          "description": "The topic of the education content."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "contentType",
+        "contentUrl",
+        "publicationDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserAccount",
+          "schema": {
+            "$ref": "#/backend/entities/UserAccount"
+          },
+          "description": "Stores user account information. The `userId` parameter matches the `request.auth.uid` for secure access.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, matching their Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/scanHistory/{scanHistoryId}",
+        "definition": {
+          "entityName": "ScanHistory",
+          "schema": {
+            "$ref": "#/backend/entities/ScanHistory"
+          },
+          "description": "Stores the scan history for a specific user. The `userId` parameter ensures only the user can access their own scan history.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, matching their Firebase Auth UID."
+            },
+            {
+              "name": "scanHistoryId",
+              "description": "The unique identifier for the scan history entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/recyclingCenters/{recyclingCenterId}",
+        "definition": {
+          "entityName": "RecyclingCenter",
+          "schema": {
+            "$ref": "#/backend/entities/RecyclingCenter"
+          },
+          "description": "Stores information about recycling centers. Accessible to all users.",
+          "params": [
+            {
+              "name": "recyclingCenterId",
+              "description": "The unique identifier for the recycling center."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/rewards/{rewardId}",
+        "definition": {
+          "entityName": "Reward",
+          "schema": {
+            "$ref": "#/backend/entities/Reward"
+          },
+          "description": "Stores information about available rewards. Accessible to all users.",
+          "params": [
+            {
+              "name": "rewardId",
+              "description": "The unique identifier for the reward."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/userRewards/{userRewardId}",
+        "definition": {
+          "entityName": "UserReward",
+          "schema": {
+            "$ref": "#/backend/entities/UserReward"
+          },
+          "description": "Stores information about rewards redeemed by a specific user.  The `userId` parameter ensures only the user can access their own redeemed rewards.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, matching their Firebase Auth UID."
+            },
+            {
+              "name": "userRewardId",
+              "description": "The unique identifier for the user reward."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/leaderboardEntries/{leaderboardEntryId}",
+        "definition": {
+          "entityName": "LeaderboardEntry",
+          "schema": {
+            "$ref": "#/backend/entities/LeaderboardEntry"
+          },
+          "description": "Stores entries for the community leaderboard. Contains denormalized `userId`. Publicly readable.",
+          "params": [
+            {
+              "name": "leaderboardEntryId",
+              "description": "The unique identifier for the leaderboard entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/educationContent/{educationContentId}",
+        "definition": {
+          "entityName": "EducationContent",
+          "schema": {
+            "$ref": "#/backend/entities/EducationContent"
+          },
+          "description": "Stores educational content about waste management and sustainability. Accessible to all users.",
+          "params": [
+            {
+              "name": "educationContentId",
+              "description": "The unique identifier for the educational content."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "adminRole",
+          "schema": {
+            "$ref": "#/backend/entities/UserAccount"
+          },
+          "description": "Stores admin role assignments. Existence of a document at this path grants admin privileges to the user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, matching their Firebase Auth UID. Presence of a document indicates admin role."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to provide a secure, scalable, and easily maintainable database for the EcoSort application. The core principle is to ensure authorization independence, which is achieved through denormalization. This avoids the need for `get()` calls in security rules, enabling atomic operations and simplifying debugging.\n\n1.  **User Accounts:** User data is stored in the `/users/{userId}` collection, with `userId` matching the `request.auth.uid`. This enables path-based ownership, simplifying security rules for user-specific data.\n2.  **Scan History:** Scan history is stored as a subcollection of user accounts at `/users/{userId}/scanHistory/{scanHistoryId}`. This maintains the 1:N relationship between users and their scan history.  Authorization is based on path ownership.\n3.  **Recycling Centers:** Recycling center data is stored in a root-level `/recyclingCenters/{recyclingCenterId}` collection. As these are global and not user-specific, a single collection is appropriate. List access is generally public but create/update might require admin roles (handled via a separate `/roles_admin/{uid}` document check).\n4.  **Rewards:** Reward data is stored in a root-level `/rewards/{rewardId}` collection. Similar to Recycling Centers, rewards are global, and list access is public.  Administrative privileges are required for creating and modifying rewards.\n5.  **User Rewards:** The `/users/{userId}/userRewards/{userRewardId}` subcollection stores rewards redeemed by users. The `userId` in the path ensures that only the user can access their redeemed rewards.\n6.  **Leaderboard:** Leaderboard entries are stored in the `/leaderboardEntries/{leaderboardEntryId}` collection, with denormalized `userId`.  While a subcollection under `/users/{userId}` may seem appropriate, the queries required to generate the leaderboard would become more complex as a collection group query would be required. This flattens the structure to ensure the leaderboard can be queried easily. Access will be public, but creation of leaderboard entries would happen via a trusted function.\n7.  **Education Content:** Educational content is stored in the root-level `/educationContent/{educationContentId}` collection, offering global access to all users. Admin role will be required for write.\n8. **Admin Roles:** Administrative roles are managed via document existence in the `/roles_admin/{uid}` collection. This leverages the 'Existence over Content' approach for simplicity and security. The presence of a document in this collection grants admin privileges.\n\nThis structure adheres to the core design principles by:\n\n*   **Authorization Independence:** Access control is primarily based on path ownership and existence checks (for admin roles), eliminating the need for `get()` calls in security rules.\n*   **Clarity of Intent:** The structure clearly reflects the relationships between entities and their access requirements.\n*   **DBAC:** Roles are stored in the database (the `/roles_admin/{uid}` collection), relying on `request.auth.uid` for authorization.\n*   **QAPs:** `list` operations are secured through structural segregation (e.g., public data in root collections vs. private data in user subcollections). The structure allows listing of rewards and recycling centers, while access to user-specific data such as scan history or claimed rewards is restricted to the authenticated user."
+  }
+}
