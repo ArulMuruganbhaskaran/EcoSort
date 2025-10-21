@@ -1,6 +1,6 @@
 'use client';
 
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
@@ -24,22 +24,54 @@ interface MapProps {
 }
 
 const Map = ({ centers }: MapProps) => {
-  return (
-    <MapContainer center={[20.5937, 78.9629]} zoom={5} scrollWheelZoom={false} className="w-full h-full">
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      {centers.map(center => (
-        <Marker key={center.name} position={center.coords as L.LatLngExpression}>
-          <Popup>
-            <div className="font-semibold">{center.name}</div>
-            <div>{center.address}</div>
-          </Popup>
-        </Marker>
-      ))}
-    </MapContainer>
-  );
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<L.Map | null>(null);
+
+  useEffect(() => {
+    // Initialize map only if container is available and map is not already created
+    if (mapContainerRef.current && !map) {
+      const mapInstance = L.map(mapContainerRef.current, {
+        center: [20.5937, 78.9629], // Centered on India
+        zoom: 5,
+        scrollWheelZoom: false,
+      });
+      setMap(mapInstance);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(mapInstance);
+    }
+    
+    // Cleanup function to run when component unmounts
+    return () => {
+      if (map) {
+        map.remove();
+        setMap(null);
+      }
+    };
+  }, [map]); // Dependency on map ensures cleanup runs correctly
+
+  useEffect(() => {
+    if (map) {
+      // Clear existing markers
+      map.eachLayer((layer) => {
+        if (layer instanceof L.Marker) {
+          map.removeLayer(layer);
+        }
+      });
+      
+      // Add new markers
+      centers.forEach(center => {
+        const marker = L.marker(center.coords as L.LatLngExpression)
+          .addTo(map)
+          .bindPopup(
+            `<div class="font-semibold">${center.name}</div><div>${center.address}</div>`
+          );
+      });
+    }
+  }, [map, centers]); // Re-run when centers or map instance changes
+
+  return <div ref={mapContainerRef} className="w-full h-full" />;
 };
 
 export default Map;
