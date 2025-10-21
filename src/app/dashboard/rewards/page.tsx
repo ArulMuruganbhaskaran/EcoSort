@@ -23,6 +23,24 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 const rewards = [
   {
+    id: 'badge-eco-warrior',
+    title: "Digital Badge: 'Eco-Warrior'",
+    points: 500,
+    imageId: 'reward-badge-1',
+  },
+  {
+    id: 'badge-green-starter',
+    title: "Digital Badge: 'Green Starter'",
+    points: 500,
+    imageId: 'reward-badge-2',
+  },
+  {
+    id: 'recharge-50',
+    title: '₹50 Mobile Recharge Voucher',
+    points: 1000,
+    imageId: 'reward-recharge',
+  },
+  {
     id: 'zomato-100',
     title: '₹100 Off on Zomato Order',
     points: 1500,
@@ -33,18 +51,6 @@ const rewards = [
     title: '₹150 Off on Myntra',
     points: 2000,
     imageId: 'reward-myntra',
-  },
-  {
-    id: 'recharge-50',
-    title: '₹50 Mobile Recharge Voucher',
-    points: 1000,
-    imageId: 'reward-recharge',
-  },
-  {
-    id: 'badge-eco-warrior',
-    title: "Digital Badge: 'Eco-Warrior'",
-    points: 500,
-    imageId: 'reward-badge-1',
   },
 ];
 

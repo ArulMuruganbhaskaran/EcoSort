@@ -37,9 +37,15 @@
       "imageHint": "bronze medal"
     },
     {
+      "id": "reward-badge-2",
+      "description": "A digital badge for 'Green Starter'.",
+      "imageUrl": "https://images.unsplash.com/photo-1599369939413-22159a68595a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxzaWx2ZXIlMjBtZWRhbHxlbnwwfHx8fDE3MjI1NTUzNTF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "silver medal"
+    },
+    {
       "id": "education-plastic",
       "description": "An image of various plastic bottles ready for recycling.",
-      "imageUrl": "https://images.unsplash.com/photo-1721622248657-55b1c5ec1dbe?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cGxhc3RpYyUyMGJvdHRsZXN8ZW58MHx8fHwxNzYxMDI2MTk5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1721622248657-55b1c5ec1dbe?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cGxhc3RpYyUyMGJvdHRsZXN8ZW58MHx8fHwxNzYxMDI2MTk5fDA&ixlibrb-4.1.0&q=80&w=1080",
       "imageHint": "plastic bottles"
     },
     {
@@ -57,7 +63,7 @@
     {
       "id": "login-art",
       "description": "Abstract art with green and beige colors.",
-      "imageUrl": "https://images.unsplash.com/photo-1593781243220-51578354c57d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxncmVlbiUyMGFic3RyYWN0fGVufDB8fHx8MTc2MDk3NDg1Mnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1593781243220-51578354c57d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxncmVlbiUyMGFic3RyYWN0fGVufDB8fHx8MTc2MDk3NDg1Mnww&ixlib-rb-4.1.0&q=80&w=1080",
       "imageHint": "green abstract"
     }
   ]
