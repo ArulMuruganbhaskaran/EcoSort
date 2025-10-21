@@ -80,7 +80,7 @@ export default function SignupPage() {
           username: values.fullName,
           email: values.email,
           registrationDate: new Date().toISOString(),
-          ecoPoints: 700,
+          ecoPoints: 550,
         },
         { merge: true }
       );
