@@ -128,25 +128,20 @@ export default function ScannerForm() {
     }
   }, [state]);
 
-
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    setCapturedImage(null);
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    } else {
-        setImagePreview(null);
+  const stopCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
     }
+    if (codeReader.current) {
+      codeReader.current.reset();
+      codeReader.current = null;
+    }
+    setShowCamera(false);
   };
 
-    const startCamera = async () => {
-    if (!videoRef.current) {
-      return;
-    }
+  const startCamera = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       setHasCameraPermission(true);
@@ -156,6 +151,7 @@ export default function ScannerForm() {
         videoEl.srcObject = stream;
         
         videoEl.oncanplay = () => {
+          // Double-check if videoEl is still valid before using it
           if (!videoEl) return;
           const localCodeReader = new BrowserMultiFormatReader();
           codeReader.current = localCodeReader;
@@ -187,19 +183,6 @@ export default function ScannerForm() {
       });
     }
   };
-
-  const stopCamera = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
-      videoRef.current.srcObject = null;
-    }
-    if (codeReader.current) {
-      codeReader.current.reset();
-      codeReader.current = null;
-    }
-    setShowCamera(false);
-  };
   
   useEffect(() => {
     if (showCamera && !capturedImage) {
@@ -207,13 +190,27 @@ export default function ScannerForm() {
     }
   
     return () => {
-      // Ensure camera is stopped on component unmount or when showCamera becomes false
       if (videoRef.current && videoRef.current.srcObject) {
         stopCamera();
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showCamera, capturedImage]);
 
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setCapturedImage(null);
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    } else {
+        setImagePreview(null);
+    }
+  };
 
   const handleScanWithCamera = () => {
     setShowCamera(true);
@@ -222,7 +219,6 @@ export default function ScannerForm() {
     if(fileInputRef.current) {
         fileInputRef.current.value = '';
     }
-    // startCamera() is now called via useEffect
   };
 
   const captureImage = () => {
@@ -237,7 +233,6 @@ export default function ScannerForm() {
             const dataUrl = canvas.toDataURL('image/png');
             setCapturedImage(dataUrl);
             setImagePreview(dataUrl);
-            // stopCamera(); // Stop tracks but keep the component visible
             if (videoRef.current && videoRef.current.srcObject) {
                 const stream = videoRef.current.srcObject as MediaStream;
                 stream.getTracks().forEach(track => track.stop());
@@ -250,14 +245,12 @@ export default function ScannerForm() {
   const recaptureImage = () => {
     setCapturedImage(null);
     setImagePreview(null);
-    // startCamera() will be called by useEffect
   };
 
   const useImageAndSubmit = () => {
     if (formRef.current && capturedImage) {
         const formData = new FormData(formRef.current);
         formData.set('capturedImage', capturedImage);
-        // Clear file input to avoid conflict
         formData.delete('image');
         formAction(formData);
     }
