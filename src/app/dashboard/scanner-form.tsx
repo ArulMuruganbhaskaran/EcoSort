@@ -28,7 +28,7 @@ async function handleScanAction(
 ): Promise<FormState> {
   const itemDescription = formData.get('itemDescription') as string;
   let imageFile = formData.get('image') as File | null;
-
+  
   // Handle image captured from camera
   const capturedImage = formData.get('capturedImage') as string;
   if (capturedImage && (!imageFile || imageFile.size === 0)) {
@@ -311,8 +311,8 @@ export default function ScannerForm() {
                   )}
                   
                   <div className="flex flex-col md:flex-row gap-2 pt-2">
-                    <Button type="submit" className="w-full md:w-auto">Scan Item</Button>
-                    <Button type="button" variant="outline" onClick={handleScanWithCamera} className="w-full md:w-auto">
+                    <Button type="submit" className="w-full md:flex-1">Scan Item</Button>
+                    <Button type="button" variant="outline" onClick={handleScanWithCamera} className="w-full md:flex-1">
                         <Video className="mr-2 h-4 w-4" />
                         Scan with Camera
                     </Button>
