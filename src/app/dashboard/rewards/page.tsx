@@ -25,7 +25,7 @@ const rewards = [
     {
       id: 'badge-green-starter',
       title: "Digital Badge: 'Green Starter'",
-      points: 0,
+      points: 500,
       imageId: 'reward-badge-starter',
     },
     {
@@ -83,24 +83,41 @@ export default function RewardsPage() {
       const unsubscribe = onSnapshot(userRef, (doc) => {
         if (doc.exists()) {
           setUserPoints(doc.data().ecoPoints || 0);
+          setIsUserDocLoading(false);
         } else {
-          // If doc doesn't exist, it could be a new user.
-          // We will attempt to create it inside the handleRedeem transaction,
-          // or we can initialize it here if needed. For now, show 0.
-          setUserPoints(0);
+          // If the document doesn't exist, it might be a new user.
+          // Let's attempt to create it.
+          runTransaction(firestore, async (transaction) => {
+            const userDoc = await transaction.get(userRef);
+            if (!userDoc.exists()) {
+              transaction.set(userRef, {
+                ecoPoints: NEW_USER_POINTS,
+                email: user.email,
+                username: user.displayName,
+                registrationDate: user.metadata.creationTime || new Date().toISOString(),
+              });
+              setUserPoints(NEW_USER_POINTS);
+            } else {
+              setUserPoints(userDoc.data().ecoPoints || 0);
+            }
+          }).then(() => {
+            setIsUserDocLoading(false);
+          }).catch(e => {
+            setIsUserDocLoading(false);
+            console.error("Failed to initialize user document:", e);
+          });
         }
-        setIsUserDocLoading(false);
       }, (error) => {
         console.error("Error fetching user data:", error);
         setIsUserDocLoading(false);
       });
 
       return () => unsubscribe();
-    } else {
+    } else if (!isUserLoading) {
         setIsUserDocLoading(false);
         setUserPoints(0);
     }
-  }, [user?.uid, firestore]);
+  }, [user?.uid, firestore, isUserLoading, user]);
 
   const handleRedeem = async (reward: (typeof rewards)[0]) => {
     if (!user || !firestore) {
