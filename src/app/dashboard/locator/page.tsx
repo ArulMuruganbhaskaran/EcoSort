@@ -23,28 +23,28 @@ import { Label } from '@/components/ui/label';
 
 const recyclingCenters = [
   {
-    name: 'GreenWay Recycling Hub',
-    address: '123 Eco Lane, Greenfield, 12345',
-    distance: '2.5 miles',
-    phone: '555-123-4567',
-    hours: 'Mon-Sat: 9am - 5pm',
-    accepts: ['Plastic', 'Glass', 'Paper'],
+    name: 'Green-O-Tech India',
+    address: 'Plot No. 23, Udyog Vihar, Phase IV, Gurgaon, Haryana 122015',
+    distance: 'Delhi NCR',
+    phone: '+91 98733 22733',
+    hours: 'Mon-Sat: 10am - 6pm',
+    accepts: ['E-Waste', 'Batteries'],
   },
   {
-    name: 'City Central Sorting Facility',
-    address: '456 Urban Ave, Metropolis, 67890',
-    distance: '4.8 miles',
-    phone: '555-987-6543',
-    hours: 'Mon-Fri: 8am - 6pm',
-    accepts: ['Plastic', 'Metal', 'Electronics'],
+    name: 'EcoReco',
+    address: 'Andheri East, Mumbai, Maharashtra 400069',
+    distance: 'Mumbai',
+    phone: '+91 22 4972 9843',
+    hours: 'Mon-Sat: 9am - 6pm',
+    accepts: ['Plastic', 'Metal', 'E-Waste'],
   },
   {
-    name: 'Evergreen Metals & E-Waste',
-    address: '789 Industrial Park, Techtown, 54321',
-    distance: '7.1 miles',
-    phone: '555-555-5555',
-    hours: 'Tue-Sat: 10am - 4pm',
-    accepts: ['Metal', 'Electronics', 'Batteries'],
+    name: 'Saahas Zero Waste',
+    address: '#21, MCHS Colony, 5th C Cross, 16th Main, BTM 2nd Stage, Bangalore, 560076',
+    distance: 'Bangalore',
+    phone: '+91 97421 97422',
+    hours: 'Mon-Fri: 9am - 5pm',
+    accepts: ['Plastic', 'Paper', 'Organic Waste'],
   },
 ];
 
@@ -71,7 +71,7 @@ export default function LocatorPage() {
             <CardContent className="space-y-4">
               <div className='space-y-2'>
                 <Label htmlFor="location">Your Location</Label>
-                <Input id="location" placeholder="Enter zip code or city" defaultValue="Greenfield, 12345" />
+                <Input id="location" placeholder="Enter city or pincode" defaultValue="Bangalore" />
               </div>
               <div className='space-y-2'>
                 <Label htmlFor="waste-type">Waste Type</Label>
@@ -82,11 +82,11 @@ export default function LocatorPage() {
                   <SelectContent>
                     <SelectItem value="all">All types</SelectItem>
                     <SelectItem value="plastic">Plastic</SelectItem>
-                    <SelectItem value="glass">Glass</SelectItem>
                     <SelectItem value="paper">Paper</SelectItem>
                     <SelectItem value="metal">Metal</SelectItem>
-                    <SelectItem value="electronics">Electronics</SelectItem>
+                    <SelectItem value="e-waste">E-Waste</SelectItem>
                     <SelectItem value="batteries">Batteries</SelectItem>
+                    <SelectItem value="organic">Organic Waste</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
