@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useActionState, useEffect, useRef } from 'react';
-import { useFormStatus } from 'react-dom';
-import { Camera, Loader2, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X } from 'lucide-react';
+import { Camera, Loader2, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X, Image as ImageIcon } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/library';
 import { suggestWasteDisposalTips, SuggestWasteDisposalTipsOutput } from '@/ai/flows/suggest-waste-disposal-tips';
 import { Button } from '@/components/ui/button';
@@ -58,17 +57,11 @@ async function handleScanAction(
 }
 
 function SubmitButton() {
-  const { pending } = useFormStatus();
+  // We can't use useFormStatus here because this component is outside the form with the new camera flow
+  // We'll just show the static text.
   return (
-    <Button type="submit" disabled={pending} className="w-full md:w-auto">
-      {pending ? (
-        <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Analyzing...
-        </>
-      ) : (
-        'Scan Item'
-      )}
+    <Button type="submit" className="w-full md:w-auto">
+        Scan Item
     </Button>
   );
 }
@@ -101,10 +94,15 @@ export default function ScannerForm() {
   const [state, formAction] = useActionState(handleScanAction, initialState);
   const { toast } = useToast();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [description, setDescription] = useState('');
+  
   const [showCamera, setShowCamera] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const codeReader = useRef(new BrowserMultiFormatReader());
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state.error) {
@@ -123,6 +121,7 @@ export default function ScannerForm() {
       const reader = new FileReader();
       reader.onloadend = () => {
         setImagePreview(reader.result as string);
+        setCapturedImage(null); // Clear captured image if a file is uploaded
       };
       reader.readAsDataURL(file);
     } else {
@@ -139,14 +138,11 @@ export default function ScannerForm() {
         
         codeReader.current.decodeFromStream(stream, videoRef.current, (result, err) => {
           if (result) {
-            const descriptionTextarea = document.getElementById('itemDescription') as HTMLTextAreaElement;
-            if(descriptionTextarea) {
-                descriptionTextarea.value = result.getText();
-            }
+            setDescription(result.getText());
             stopCamera();
             toast({
               title: "Barcode Scanned!",
-              description: `Code: ${result.getText()}`
+              description: `The barcode has been entered into the description field.`
             })
           }
           if (err && !(err instanceof DOMException && err.name === 'NotAllowedError')) {
@@ -174,12 +170,54 @@ export default function ScannerForm() {
     }
     codeReader.current.reset();
     setShowCamera(false);
+    setCapturedImage(null);
   };
 
   const handleScanWithCamera = () => {
     setShowCamera(true);
+    setCapturedImage(null);
     startCamera();
   };
+
+  const captureImage = () => {
+    if (videoRef.current && canvasRef.current) {
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext('2d');
+        if (context) {
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/png');
+            setCapturedImage(dataUrl);
+            setImagePreview(dataUrl); // Show preview
+        }
+    }
+  };
+
+  const recaptureImage = () => {
+    setCapturedImage(null);
+    setImagePreview(null);
+  };
+
+  const useImage = async () => {
+    if (!capturedImage || !formRef.current) return;
+  
+    // Convert data URL to File object
+    const res = await fetch(capturedImage);
+    const blob = await res.blob();
+    const file = new File([blob], "capture.png", { type: "image/png" });
+  
+    // Use FormData to submit the form programmatically
+    const formData = new FormData(formRef.current);
+    formData.set('image', file); // Set the captured image
+    
+    // Manually trigger the form action
+    formRef.current.requestSubmit();
+  
+    stopCamera();
+  };
+
 
   return (
     <div className="w-full max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -192,56 +230,85 @@ export default function ScannerForm() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {showCamera ? (
-             <div className="relative">
-                <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" autoPlay muted playsInline />
-                <Button variant="ghost" size="icon" className="absolute top-2 right-2 rounded-full bg-black/50 hover:bg-black/75 text-white" onClick={stopCamera}>
-                    <X className="h-5 w-5" />
-                </Button>
-                {hasCameraPermission === false && (
-                    <Alert variant="destructive" className="mt-4">
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertTitle>Camera Access Denied</AlertTitle>
-                        <AlertDescription>Please enable camera permissions to use this feature.</AlertDescription>
-                    </Alert>
-                )}
-             </div>
-          ) : (
-            <form action={formAction} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="itemDescription">Item Description or Barcode</Label>
-                <Textarea
-                  id="itemDescription"
-                  name="itemDescription"
-                  placeholder="e.g., 'plastic water bottle', '978-0321765723'"
-                />
-              </div>
-
-              <div className="text-center text-sm text-muted-foreground my-2">OR</div>
-
-              <div className="space-y-2">
-                  <Label htmlFor="image-upload">Upload an Image</Label>
-                  <div className="relative">
-                      <Input id="image-upload" name="image" type="file" accept="image/*" className="pl-10" onChange={handleImageChange} />
-                      <Paperclip className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <form action={formAction} ref={formRef} className="space-y-4">
+              {showCamera ? (
+                <div className="relative">
+                  {!capturedImage && (
+                    <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" autoPlay muted playsInline />
+                  )}
+                  {capturedImage && (
+                      <div>
+                        <img src={capturedImage} alt="Captured preview" className="rounded-lg w-full" />
+                      </div>
+                  )}
+                  <Button variant="ghost" size="icon" className="absolute top-2 right-2 rounded-full bg-black/50 hover:bg-black/75 text-white z-10" onClick={stopCamera}>
+                      <X className="h-5 w-5" />
+                  </Button>
+                  <div className="flex gap-2 mt-2 justify-center">
+                    {!capturedImage ? (
+                      <Button type="button" onClick={captureImage}>
+                        <ImageIcon className="mr-2 h-4 w-4" />
+                        Capture Image
+                      </Button>
+                    ) : (
+                      <>
+                        <Button type="button" variant="outline" onClick={recaptureImage}>
+                          Recapture
+                        </Button>
+                        <Button type="button" onClick={useImage}>
+                          Use Image
+                        </Button>
+                      </>
+                    )}
                   </div>
-              </div>
-
-              {imagePreview && (
-                  <div className="mt-4">
-                      <img src={imagePreview} alt="Image preview" className="rounded-lg max-h-48 w-auto mx-auto" />
+                  {hasCameraPermission === false && (
+                      <Alert variant="destructive" className="mt-4">
+                          <AlertCircle className="h-4 w-4" />
+                          <AlertTitle>Camera Access Denied</AlertTitle>
+                          <AlertDescription>Please enable camera permissions to use this feature.</AlertDescription>
+                      </Alert>
+                  )}
+                  <canvas ref={canvasRef} className="hidden" />
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="itemDescription">Item Description or Barcode</Label>
+                    <Textarea
+                      id="itemDescription"
+                      name="itemDescription"
+                      placeholder="e.g., 'plastic water bottle', '978-0321765723'"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                    />
                   </div>
+    
+                  <div className="text-center text-sm text-muted-foreground my-2">OR</div>
+    
+                  <div className="space-y-2">
+                      <Label htmlFor="image-upload">Upload an Image</Label>
+                      <div className="relative">
+                          <Input id="image-upload" name="image" type="file" accept="image/*" className="pl-10" onChange={handleImageChange} />
+                          <Paperclip className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                      </div>
+                  </div>
+    
+                  {imagePreview && (
+                      <div className="mt-4">
+                          <img src={imagePreview} alt="Image preview" className="rounded-lg max-h-48 w-auto mx-auto" />
+                      </div>
+                  )}
+                  
+                  <div className="flex flex-col md:flex-row gap-2">
+                    <SubmitButton />
+                    <Button type="button" variant="outline" onClick={handleScanWithCamera} className="w-full md:w-auto">
+                        <Video className="mr-2 h-4 w-4" />
+                        Scan with Camera
+                    </Button>
+                  </div>
+                </>
               )}
-              
-              <div className="flex flex-col md:flex-row gap-2">
-                <SubmitButton />
-                <Button type="button" variant="outline" onClick={handleScanWithCamera} className="w-full md:w-auto">
-                    <Video className="mr-2 h-4 w-4" />
-                    Scan with Camera
-                </Button>
-              </div>
-            </form>
-          )}
+          </form>
         </CardContent>
       </Card>
       
