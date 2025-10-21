@@ -1,3 +1,64 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "landing-hero",
+      "description": "A lush, green forest canopy, symbolizing nature and sustainability.",
+      "imageUrl": "https://images.unsplash.com/photo-1559477983-c2a46651b6ad?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxmb3Jlc3QlMjBjYW5vcHl8ZW58MHx8fHwxNzYwOTgzODI3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "forest canopy"
+    },
+    {
+      "id": "map-placeholder",
+      "description": "A stylized map showing streets and location pins for recycling centers.",
+      "imageUrl": "https://images.unsplash.com/photo-1717343823307-973d0903d222?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjaXR5JTIwbWFwfGVufDB8fHx8MTc2MDk1ODM1MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "city map"
+    },
+    {
+      "id": "reward-voucher-1",
+      "description": "A voucher for a discount on eco-friendly products.",
+      "imageUrl": "https://images.unsplash.com/photo-1453614512568-c4024d13c247?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjb2ZmZWUlMjBzaG9wfGVufDB8fHx8MTc2MDk0MTgwOHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "coffee shop"
+    },
+    {
+      "id": "reward-voucher-2",
+      "description": "A digital voucher for a local farmer's market.",
+      "imageUrl": "https://images.unsplash.com/photo-1645976442233-bcf005876613?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxmYXJtZXJzJTIwbWFya2V0fGVufDB8fHx8MTc2MDk2ODY0MHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "farmers market"
+    },
+    {
+      "id": "reward-voucher-3",
+      "description": "A coupon for a zero-waste store.",
+      "imageUrl": "https://images.unsplash.com/photo-1600552456988-d050874822f4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxyZWZpbGwlMjBzdG9yZXxlbnwwfHx8fDE3NjEwMjYxOTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "refill store"
+    },
+    {
+      "id": "reward-badge-1",
+      "description": "A digital badge for 'Recycling Rookie'.",
+      "imageUrl": "https://images.unsplash.com/photo-1528802704307-fb7d0f29ad0d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxicm9uemUlMjBtZWRhbHxlbnwwfHx8fDE3NjEwMjU2MjB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "bronze medal"
+    },
+    {
+      "id": "education-plastic",
+      "description": "An image of various plastic bottles ready for recycling.",
+      "imageUrl": "https://images.unsplash.com/photo-1721622248657-55b1c5ec1dbe?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cGxhc3RpYyUyMGJvdHRsZXN8ZW58MHx8fHwxNzYxMDI2MTk5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "plastic bottles"
+    },
+    {
+      "id": "education-compost",
+      "description": "A pile of rich compost with vegetable scraps.",
+      "imageUrl": "https://images.unsplash.com/photo-1730067933554-f13635cb2fc6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxjb21wb3N0JTIwcGlsZXxlbnwwfHx8fDE3NjEwMTQzNDB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "compost pile"
+    },
+    {
+      "id": "education-glass",
+      "description": "Colorful glass jars and bottles sorted for recycling.",
+      "imageUrl": "https://images.unsplash.com/photo-1580116270858-8a0d62b15426?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxnbGFzcyUyMGphcnN8ZW58MHx8fHwxNzYxMDI2MTk5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "glass jars"
+    },
+    {
+      "id": "login-art",
+      "description": "Abstract art with green and beige colors.",
+      "imageUrl": "https://images.unsplash.com/photo-1593781243220-51578354c57d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxncmVlbiUyMGFic3RyYWN0fGVufDB8fHx8MTc2MDk3NDg1Mnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "green abstract"
+    }
+  ]
 }
