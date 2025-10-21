@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -36,6 +37,8 @@ const formSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
+
+const NEW_USER_POINTS = 500;
 
 export default function SignupPage() {
   const loginImage = placeholderImages.placeholderImages.find(
@@ -80,7 +83,7 @@ export default function SignupPage() {
           username: values.fullName,
           email: values.email,
           registrationDate: new Date().toISOString(),
-          ecoPoints: 500,
+          ecoPoints: NEW_USER_POINTS,
         },
         { merge: true }
       );

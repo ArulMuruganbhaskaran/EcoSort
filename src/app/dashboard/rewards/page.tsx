@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { Trophy } from 'lucide-react';
-import { doc, runTransaction, serverTimestamp, onSnapshot, collection, setDoc } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, onSnapshot, collection } from 'firebase/firestore';
 
 import {
   Card,
@@ -20,6 +20,7 @@ import { Progress } from '@/components/ui/progress';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError, useMemoFirebase, useCollection } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const rewards = [
     {
@@ -72,7 +73,7 @@ export default function RewardsPage() {
   const { data: redeemedRewards, isLoading: areRedeemedRewardsLoading } = useCollection(userRewardsRef);
   
   const redeemedRewardIds = useMemo(() => {
-    return new Set(redeemedRewards?.map(r => r.rewardId));
+    return new Set(redeemedRewards?.map(r => r.id));
   }, [redeemedRewards]);
 
 
@@ -84,18 +85,10 @@ export default function RewardsPage() {
         if (doc.exists()) {
           setUserPoints(doc.data().ecoPoints || 0);
         } else {
-            // Document doesn't exist, so create it for the new user.
-            const userData = {
-                ecoPoints: NEW_USER_POINTS,
-                email: user.email,
-                username: user.displayName,
-                registrationDate: user.metadata.creationTime || new Date().toISOString(),
-            };
-            setDoc(userRef, userData).then(() => {
-                setUserPoints(NEW_USER_POINTS);
-            }).catch(e => {
-                console.error("Error creating user document:", e);
-            });
+          // If the document doesn't exist, it might be a new user.
+          // The signup process is responsible for creating it.
+          // We'll show 0 points until the doc is created and snapshot is received.
+          setUserPoints(0);
         }
         setIsUserDocLoading(false);
       }, (error) => {
@@ -134,7 +127,11 @@ export default function RewardsPage() {
 
         if (userDoc.exists()) {
             currentPoints = userDoc.data().ecoPoints || 0;
+        } else {
+            // If doc doesn't exist in transaction, create it with new user points
+            currentPoints = NEW_USER_POINTS; 
         }
+
 
         if (currentPoints < reward.points) {
             throw new Error("You don't have enough points to redeem this reward.");
