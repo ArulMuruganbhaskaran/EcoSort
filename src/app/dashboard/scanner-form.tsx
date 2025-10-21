@@ -27,40 +27,37 @@ async function handleScanAction(
   formData: FormData
 ): Promise<FormState> {
   const itemDescription = formData.get('itemDescription') as string;
-  let imageFile = formData.get('image') as File | null;
-  
-  // Handle image captured from camera
-  const capturedImage = formData.get('capturedImage') as string;
-  if (capturedImage && (!imageFile || imageFile.size === 0)) {
-    const res = await fetch(capturedImage);
-    const blob = await res.blob();
-    imageFile = new File([blob], "capture.png", { type: "image/png" });
-  }
-
-  if (!itemDescription && (!imageFile || imageFile.size === 0)) {
-    return { data: null, error: "Please provide an item description or an image." };
-  }
+  const imageFile = formData.get('image') as File | null;
+  const capturedImage = formData.get('capturedImage') as string | null;
 
   let imageUri: string | undefined = undefined;
-  if (imageFile && imageFile.size > 0) {
+
+  if (capturedImage) {
+    imageUri = capturedImage;
+  } else if (imageFile && imageFile.size > 0) {
     try {
       const bytes = await imageFile.arrayBuffer();
       const buffer = Buffer.from(bytes);
       imageUri = `data:${imageFile.type};base64,${buffer.toString('base64')}`;
     } catch (e) {
-      return { data: null, error: "There was an error processing the image. Please try again." };
+      console.error("Image processing error:", e);
+      return { data: null, error: "There was an error processing the uploaded image." };
     }
+  }
+
+  if (!itemDescription && !imageUri) {
+    return { data: null, error: "Please provide an item description, an image, or scan a barcode." };
   }
 
   try {
     const result = await suggestWasteDisposalTips({
-      itemDescription,
+      itemDescription: itemDescription || '',
       imageUri,
     });
     return { data: result, error: null };
   } catch (e: any) {
-    console.error(e);
-    return { data: null, error: e.message || "An unknown error occurred." };
+    console.error("AI flow error:", e);
+    return { data: null, error: e.message || "An unknown error occurred during analysis." };
   }
 }
 
@@ -111,16 +108,28 @@ export default function ScannerForm() {
         description: state.error,
       });
     }
-  }, [state.error, toast]);
+  }, [state, toast]);
+
+  useEffect(() => {
+    if (state.data || state.error) {
+      // Clear inputs after a successful scan or an error
+      setDescription('');
+      setImagePreview(null);
+      setCapturedImage(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  }, [state]);
 
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    setCapturedImage(null);
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
         setImagePreview(reader.result as string);
-        setCapturedImage(null); // Clear captured image if a file is uploaded
       };
       reader.readAsDataURL(file);
     } else {
@@ -138,22 +147,17 @@ export default function ScannerForm() {
         const localCodeReader = new BrowserMultiFormatReader();
         codeReader.current = localCodeReader;
 
-        let lastScannedResult: string | null = null;
-
-        localCodeReader.decodeFromStream(stream, videoRef.current, (result, err) => {
-          if (videoRef.current?.srcObject) {
-            if (result && result.getText() !== lastScannedResult) {
-              lastScannedResult = result.getText();
-              setDescription(lastScannedResult);
-              stopCamera();
-              toast({
-                title: "Barcode Scanned!",
-                description: `The barcode has been entered into the description field.`
-              });
-            }
-            if (err && err.name !== 'NotFoundException' && err.name !== 'NotAllowedError') {
-              console.error("Barcode scanning error:", err);
-            }
+        localCodeReader.decodeFromStream(videoRef.current, stream, (result, err) => {
+          if (result && videoRef.current?.srcObject) { // Check if stream is still active
+            setDescription(result.getText());
+            stopCamera();
+            toast({
+              title: "Barcode Scanned!",
+              description: `The barcode has been entered into the description field.`
+            });
+          }
+          if (err && !['NotFoundException', 'ChecksumException', 'FormatException'].includes(err.name)) {
+            console.error("Barcode scanning error:", err);
           }
         });
       }
@@ -170,16 +174,15 @@ export default function ScannerForm() {
   };
 
   const stopCamera = () => {
-    if (codeReader.current) {
-      codeReader.current.reset();
-      codeReader.current = null;
-    }
     if (videoRef.current && videoRef.current.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream;
       stream.getTracks().forEach(track => track.stop());
       videoRef.current.srcObject = null;
     }
-    setShowCamera(false);
+    if (codeReader.current) {
+      codeReader.current.reset();
+      codeReader.current = null;
+    }
   };
 
   const handleScanWithCamera = () => {
@@ -217,11 +220,11 @@ export default function ScannerForm() {
   };
 
   const useImageAndSubmit = () => {
-    if (formRef.current) {
+    if (formRef.current && capturedImage) {
         const formData = new FormData(formRef.current);
-        if (capturedImage) {
-            formData.set('capturedImage', capturedImage);
-        }
+        formData.set('capturedImage', capturedImage);
+        // Clear file input to avoid conflict
+        formData.delete('image');
         formAction(formData);
     }
     stopCamera();
@@ -346,13 +349,6 @@ export default function ScannerForm() {
               Your results will appear here once the analysis is complete.
             </p>
           </div>
-        )}
-        {state.error && !state.data && (
-            <Alert variant="destructive" className="mt-4">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Error</AlertTitle>
-                <AlertDescription>{state.error}</AlertDescription>
-            </Alert>
         )}
       </div>
     </div>
