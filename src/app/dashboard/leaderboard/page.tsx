@@ -74,8 +74,7 @@ export default function LeaderboardPage() {
         try {
             await navigator.share(shareData);
         } catch (error) {
-            console.error('Error sharing:', error);
-            // Fallback to clipboard if sharing fails
+            // Silently catch the error and fallback to clipboard
             await copyToClipboard(shareText);
         }
     } else {
