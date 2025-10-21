@@ -11,7 +11,7 @@ import {
   createUserWithEmailAndPassword,
   updateProfile,
 } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
@@ -27,8 +27,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import AppLogo from '@/components/app-logo';
 import placeholderImages from '@/lib/placeholder-images.json';
-import { useAuth, useFirestore } from '@/firebase';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 
@@ -75,18 +74,26 @@ export default function SignupPage() {
         displayName: values.fullName,
       });
 
-      // Create user document in Firestore
+      // Create user document in Firestore and wait for it to complete
       const userRef = doc(firestore, 'users', user.uid);
-      setDocumentNonBlocking(
-        userRef,
-        {
-          username: values.fullName,
-          email: values.email,
-          registrationDate: new Date().toISOString(),
-          ecoPoints: NEW_USER_POINTS,
-        },
-        { merge: true }
-      );
+      const userData = {
+        username: values.fullName,
+        email: values.email,
+        registrationDate: new Date().toISOString(),
+        ecoPoints: NEW_USER_POINTS,
+      };
+
+      await setDoc(userRef, userData, { merge: true }).catch((e) => {
+        // Emit a contextual error if the setDoc fails due to permissions
+        const permissionError = new FirestorePermissionError({
+          path: userRef.path,
+          operation: 'create',
+          requestResourceData: userData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        // Re-throw to be caught by the outer try-catch
+        throw e;
+      });
 
       toast({
         title: 'Account Created',
@@ -113,7 +120,12 @@ export default function SignupPage() {
             errorMessage = 'Too many requests. Please try again later.';
             break;
         default:
-          errorMessage = error.message || 'An unknown error occurred.';
+          // Check if it is a Firestore permission error that was re-thrown
+          if (error.name !== 'FirebaseError') {
+             errorMessage = error.message || 'An unknown error occurred during database setup.';
+          } else {
+             errorMessage = error.message || 'An unknown error occurred.';
+          }
       }
       setError(errorMessage);
     }

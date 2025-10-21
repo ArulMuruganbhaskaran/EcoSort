@@ -20,7 +20,6 @@ import { Progress } from '@/components/ui/progress';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError, useMemoFirebase, useCollection } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const rewards = [
     {
@@ -85,9 +84,9 @@ export default function RewardsPage() {
         if (doc.exists()) {
           setUserPoints(doc.data().ecoPoints || 0);
         } else {
-          // If the document doesn't exist, it might be a new user.
-          // The signup process is responsible for creating it.
-          // We'll show 0 points until the doc is created and snapshot is received.
+          // If doc doesn't exist, it could be a new user.
+          // We will attempt to create it inside the handleRedeem transaction,
+          // or we can initialize it here if needed. For now, show 0.
           setUserPoints(0);
         }
         setIsUserDocLoading(false);
@@ -106,10 +105,6 @@ export default function RewardsPage() {
   const handleRedeem = async (reward: (typeof rewards)[0]) => {
     if (!user || !firestore) {
         toast({ variant: 'destructive', title: 'You must be logged in to redeem rewards.' });
-        return;
-    }
-    if (userPoints < reward.points) {
-        toast({ variant: 'destructive', title: 'Not enough points' });
         return;
     }
 
@@ -132,7 +127,6 @@ export default function RewardsPage() {
             currentPoints = NEW_USER_POINTS; 
         }
 
-
         if (currentPoints < reward.points) {
             throw new Error("You don't have enough points to redeem this reward.");
         }
@@ -146,11 +140,8 @@ export default function RewardsPage() {
             registrationDate: user.metadata.creationTime || new Date().toISOString(),
         };
 
-        if (userDoc.exists()) {
-            transaction.update(userRef, { ecoPoints: newPoints });
-        } else {
-            transaction.set(userRef, userData, { merge: true });
-        }
+        // Use transaction.set with merge:true which acts as set or update.
+        transaction.set(userRef, userData, { merge: true });
 
         transaction.set(userRewardRef, {
             rewardId: reward.id,
