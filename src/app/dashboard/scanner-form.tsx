@@ -226,8 +226,10 @@ export default function ScannerForm() {
   };
 
   const useImageAndSubmit = () => {
-    if (capturedImageInputRef.current && formRef.current) {
-        capturedImageInputRef.current.value = capturedImage || '';
+    if (formRef.current) {
+        if(capturedImageInputRef.current) {
+           capturedImageInputRef.current.value = capturedImage || '';
+        }
         formRef.current.requestSubmit();
     }
     stopCamera();
@@ -247,7 +249,7 @@ export default function ScannerForm() {
         </CardHeader>
         <CardContent>
             <form action={formAction} ref={formRef} className="space-y-4">
-              <input type="hidden" name="capturedImage" ref={capturedImageInputRef} />
+              <input type="hidden" name="capturedImage" value={capturedImage || ''} />
               {showCamera ? (
                 <div className="relative">
                   {!capturedImage && (
@@ -364,3 +366,5 @@ export default function ScannerForm() {
     </div>
   );
 }
+
+    
