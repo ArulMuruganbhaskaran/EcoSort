@@ -3,6 +3,7 @@ import { Alegreya, Belleza } from 'next/font/google';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 import './globals.css';
+import { FirebaseClientProvider } from '@/firebase';
 
 const belleza = Belleza({
   subsets: ['latin'],
@@ -40,7 +41,7 @@ export default function RootLayout({
           alegreya.variable
         )}
       >
-        {children}
+        <FirebaseClientProvider>{children}</FirebaseClientProvider>
         <Toaster />
       </body>
     </html>
