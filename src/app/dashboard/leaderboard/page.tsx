@@ -1,3 +1,6 @@
+
+'use client';
+
 import { Share2, Trophy } from 'lucide-react';
 import {
   Table,
@@ -16,6 +19,7 @@ import {
     CardHeader,
     CardTitle,
   } from '@/components/ui/card';
+import { useToast } from '@/hooks/use-toast';
 
 const leaderboardData = [
   { rank: 1, name: 'Alex Green', points: 12580, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026704d' },
@@ -36,13 +40,51 @@ function RankIcon({ rank }: { rank: number }) {
 
 
 export default function LeaderboardPage() {
+  const { toast } = useToast();
+  const currentUser = leaderboardData.find(user => user.isCurrentUser);
+
+  const handleShare = async () => {
+    if (!currentUser) return;
+
+    const shareText = `I'm rank #${currentUser.rank} on the EcoSort leaderboard with ${currentUser.points.toLocaleString()} points! Come join me.`;
+    const shareData = {
+        title: 'EcoSort Leaderboard',
+        text: shareText,
+        url: window.location.href,
+    };
+
+    if (navigator.share) {
+        try {
+            await navigator.share(shareData);
+        } catch (error) {
+            console.error('Error sharing:', error);
+        }
+    } else {
+        try {
+            await navigator.clipboard.writeText(shareText);
+            toast({
+                title: 'Rank Copied!',
+                description: 'Your rank has been copied to the clipboard.',
+            });
+        } catch (error) {
+            console.error('Error copying to clipboard:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Copy Failed',
+                description: 'Could not copy rank to clipboard.',
+            });
+        }
+    }
+  };
+
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold md:text-2xl font-headline">
           Community Leaderboard
         </h1>
-        <Button variant="outline">
+        <Button onClick={handleShare}>
           <Share2 className="mr-2 h-4 w-4" />
           Share Your Rank
         </Button>
