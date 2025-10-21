@@ -4,14 +4,17 @@ import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
-// Fix for default icon path issue with Webpack
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+// This is a workaround for a known issue with Leaflet and Webpack.
+// It prevents the default icon from being requested incorrectly.
+// @ts-ignore
+delete L.Icon.Default.prototype._getIconUrl;
 
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: require('leaflet/dist/images/marker-icon-2x.png').default,
   iconUrl: require('leaflet/dist/images/marker-icon.png').default,
   shadowUrl: require('leaflet/dist/images/marker-shadow.png').default,
 });
+
 
 interface Center {
   name: string;
@@ -27,50 +30,57 @@ const Map = ({ centers }: MapProps) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<L.Map | null>(null);
 
+  // Initialize map effect - runs only once on mount
   useEffect(() => {
-    // Initialize map only if container is available and map is not already created
-    if (mapContainerRef.current && !map) {
+    // Prevent initialization if the container ref is not set
+    // or if the map is already initialized (during fast refresh).
+    if (mapContainerRef.current && !mapContainerRef.current._leaflet_id) {
       const mapInstance = L.map(mapContainerRef.current, {
         center: [20.5937, 78.9629], // Centered on India
         zoom: 5,
         scrollWheelZoom: false,
       });
-      setMap(mapInstance);
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(mapInstance);
-    }
-    
-    // Cleanup function to run when component unmounts
-    return () => {
-      if (map) {
-        map.remove();
-        setMap(null);
-      }
-    };
-  }, [map]); // Dependency on map ensures cleanup runs correctly
 
+      setMap(mapInstance);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty dependency array ensures this runs only once.
+
+  // Effect to handle markers and view changes
   useEffect(() => {
-    if (map) {
-      // Clear existing markers
+    if (map && centers.length > 0) {
+      // Clear existing markers to prevent duplicates on re-render
       map.eachLayer((layer) => {
         if (layer instanceof L.Marker) {
           map.removeLayer(layer);
         }
       });
       
+      const markers: L.Marker[] = [];
       // Add new markers
       centers.forEach(center => {
         const marker = L.marker(center.coords as L.LatLngExpression)
-          .addTo(map)
           .bindPopup(
             `<div class="font-semibold">${center.name}</div><div>${center.address}</div>`
           );
+        markers.push(marker);
+        marker.addTo(map);
       });
+      
+      // If there are markers, fit the map view to their bounds.
+      if (markers.length > 0) {
+        const group = new L.FeatureGroup(markers);
+        map.fitBounds(group.getBounds(), { padding: [50, 50] });
+      }
+
     }
   }, [map, centers]); // Re-run when centers or map instance changes
 
+  // This div is the container for the map.
   return <div ref={mapContainerRef} className="w-full h-full" />;
 };
 
