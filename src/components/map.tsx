@@ -51,7 +51,7 @@ const Map = ({ centers }: MapProps) => {
 
   // Effect to handle markers and view changes
   useEffect(() => {
-    if (map && centers.length > 0) {
+    if (map) {
       // Clear existing markers to prevent duplicates on re-render
       map.eachLayer((layer) => {
         if (layer instanceof L.Marker) {
@@ -59,23 +59,31 @@ const Map = ({ centers }: MapProps) => {
         }
       });
       
-      const markers: L.Marker[] = [];
-      // Add new markers
-      centers.forEach(center => {
-        const marker = L.marker(center.coords as L.LatLngExpression, { icon: customIcon }) // Use the custom icon
-          .bindPopup(
-            `<div class="font-semibold">${center.name}</div><div>${center.address}</div>`
-          );
-        markers.push(marker);
-        marker.addTo(map);
-      });
-      
-      // If there are markers, fit the map view to their bounds.
-      if (markers.length > 0) {
-        const group = new L.FeatureGroup(markers);
-        map.fitBounds(group.getBounds(), { padding: [50, 50] });
+      if (centers.length > 0) {
+        const markers: L.Marker[] = [];
+        // Add new markers
+        centers.forEach(center => {
+          const marker = L.marker(center.coords as L.LatLngExpression, { icon: customIcon }) // Use the custom icon
+            .bindPopup(
+              `<div class="font-semibold">${center.name}</div><div>${center.address}</div>`
+            );
+          markers.push(marker);
+          marker.addTo(map);
+        });
+        
+        // If there is only one marker, center the view on it with a reasonable zoom level.
+        if (markers.length === 1) {
+            map.setView(centers[0].coords, 13);
+        } 
+        // If there are multiple markers, fit the map view to their bounds.
+        else if (markers.length > 1) {
+            const group = new L.FeatureGroup(markers);
+            map.fitBounds(group.getBounds(), { padding: [50, 50] });
+        }
+      } else {
+        // If no centers, reset to default view of India
+        map.setView([20.5937, 78.9629], 5);
       }
-
     }
   }, [map, centers]); // Re-run when centers or map instance changes
 
