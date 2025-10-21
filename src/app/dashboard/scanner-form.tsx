@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useActionState } from 'react';
+import { useState, useActionState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Camera, Loader2, Paperclip, Recycle, Trash2, Leaf, AlertCircle } from 'lucide-react';
 import { suggestWasteDisposalTips, SuggestWasteDisposalTipsOutput } from '@/ai/flows/suggest-waste-disposal-tips';
@@ -101,14 +101,16 @@ export default function ScannerForm() {
   const { toast } = useToast();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-  if (state.error) {
-    toast({
-      variant: 'destructive',
-      title: 'Scan Failed',
-      description: state.error,
-    });
-    state.error = null; // Clear error after showing toast
-  }
+  useEffect(() => {
+    if (state.error) {
+      toast({
+        variant: 'destructive',
+        title: 'Scan Failed',
+        description: state.error,
+      });
+    }
+  }, [state.error, toast]);
+
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -189,7 +191,7 @@ export default function ScannerForm() {
             </p>
           </div>
         )}
-        {state.error && (
+        {state.error && !state.data && (
             <Alert variant="destructive" className="mt-4">
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Error</AlertTitle>
