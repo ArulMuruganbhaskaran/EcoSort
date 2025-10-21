@@ -92,9 +92,25 @@ export default function SignupPage() {
       router.push('/dashboard');
     } catch (error: any) {
       console.error('Sign up error:', error);
-      let errorMessage = error.message || 'There was a problem with your request.';
-      if (error.code === 'auth/too-many-requests') {
-        errorMessage = 'Too many requests. Please try again later.';
+      let errorMessage = 'There was a problem with your request. Please try again.';
+      switch (error.code) {
+        case 'auth/email-already-in-use':
+          errorMessage = 'This email address is already in use. Please try a different email or log in.';
+          break;
+        case 'auth/invalid-email':
+          errorMessage = 'The email address you entered is not valid.';
+          break;
+        case 'auth/operation-not-allowed':
+          errorMessage = 'Email/password accounts are not enabled. Please contact support.';
+          break;
+        case 'auth/weak-password':
+          errorMessage = 'The password is not strong enough. Please use a stronger password.';
+          break;
+        case 'auth/too-many-requests':
+            errorMessage = 'Too many requests. Please try again later.';
+            break;
+        default:
+          errorMessage = error.message || 'An unknown error occurred.';
       }
       setError(errorMessage);
     }
