@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState, useActionState, useEffect, useRef } from 'react';
-import { Camera, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X, Image as ImageIcon } from 'lucide-react';
+import { useState, useTransition, useEffect, useRef, experimental_useFormStatus as useFormStatus } from 'react';
+import { Camera, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { BrowserMultiFormatReader, NotFoundException } from '@zxing/library';
 import { suggestWasteDisposalTips, SuggestWasteDisposalTipsOutput } from '@/ai/flows/suggest-waste-disposal-tips';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type FormState = {
   data: SuggestWasteDisposalTipsOutput | null;
@@ -23,45 +24,6 @@ const initialState: FormState = {
   data: null,
   error: null,
 };
-
-async function handleScanAction(
-  prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const itemDescription = formData.get('itemDescription') as string;
-  const imageFile = formData.get('image') as File | null;
-  const capturedImage = formData.get('capturedImage') as string | null;
-
-  let imageUri: string | undefined = undefined;
-
-  if (capturedImage) {
-    imageUri = capturedImage;
-  } else if (imageFile && imageFile.size > 0) {
-    try {
-      const bytes = await imageFile.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-      imageUri = `data:${imageFile.type};base64,${buffer.toString('base64')}`;
-    } catch (e) {
-      console.error("Image processing error:", e);
-      return { data: null, error: "There was an error processing the uploaded image." };
-    }
-  }
-
-  if (!itemDescription && !imageUri) {
-    return { data: null, error: "Please provide an item description, an image, or scan a barcode." };
-  }
-
-  try {
-    const result = await suggestWasteDisposalTips({
-      itemDescription: itemDescription || '',
-      imageUri,
-    });
-    return { data: result, error: null };
-  } catch (e: any) {
-    console.error("AI flow error:", e);
-    return { data: null, error: e.message || "An unknown error occurred during analysis." };
-  }
-}
 
 function DisposalTip({ tip }: { tip: string }) {
     const lowerTip = tip.toLowerCase();
@@ -89,11 +51,55 @@ function DisposalTip({ tip }: { tip: string }) {
         <span className="flex-grow">{tip}</span>
       </li>
     );
-  }
+}
+
+function AnalysisPlaceholder() {
+  return (
+    <Card className="bg-transparent border-0 shadow-none h-full">
+      <CardHeader>
+        <Skeleton className="h-8 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-3">
+          <div className="flex items-start gap-3 p-3 rounded-lg bg-muted">
+            <Skeleton className="h-6 w-6 mt-1 rounded-full" />
+            <div className="flex-grow space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+            </div>
+          </div>
+          <div className="flex items-start gap-3 p-3 rounded-lg bg-muted">
+            <Skeleton className="h-6 w-6 mt-1 rounded-full" />
+            <div className="flex-grow space-y-2">
+              <Skeleton className="h-4 w-full" />
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ScanButton() {
+    const { pending } = useFormStatus();
+    return (
+        <Button type="submit" className="w-full md:flex-1" disabled={pending}>
+            {pending ? (
+                <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Analyzing...
+                </>
+            ) : "Scan Item"}
+        </Button>
+    )
+}
 
 export default function ScannerForm() {
-  const [state, formAction] = useActionState(handleScanAction, initialState);
   const { toast } = useToast();
+  const [state, setState] = useState<FormState>(initialState);
+  const [isPending, startTransition] = useTransition();
+
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   
@@ -116,49 +122,91 @@ export default function ScannerForm() {
     }
   }, [state, toast]);
 
-  useEffect(() => {
-    if (state.data || state.error) {
-      // Clear inputs after a successful scan or an error
-      setDescription('');
-      setImagePreview(null);
-      setCapturedImage(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    }
-  }, [state]);
+  const handleAction = async (formData: FormData) => {
+    startTransition(async () => {
+      const itemDescription = formData.get('itemDescription') as string;
+      const imageFile = formData.get('image') as File | null;
+      const capturedImage = formData.get('capturedImage') as string | null;
 
+      let imageUri: string | undefined = undefined;
+
+      if (capturedImage) {
+        imageUri = capturedImage;
+      } else if (imageFile && imageFile.size > 0) {
+        try {
+          const bytes = await imageFile.arrayBuffer();
+          const buffer = Buffer.from(bytes);
+          imageUri = `data:${imageFile.type};base64,${buffer.toString('base64')}`;
+        } catch (e) {
+          console.error("Image processing error:", e);
+          setState({ data: null, error: "There was an error processing the uploaded image." });
+          return;
+        }
+      }
+
+      if (!itemDescription && !imageUri) {
+        setState({ data: null, error: "Please provide an item description, an image, or scan a barcode." });
+        return;
+      }
+
+      try {
+        const result = await suggestWasteDisposalTips({
+          itemDescription: itemDescription || '',
+          imageUri,
+        });
+        setState({ data: result, error: null });
+        // Clear inputs on success
+        setDescription('');
+        setImagePreview(null);
+        setCapturedImage(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+
+      } catch (e: any) {
+        console.error("AI flow error:", e);
+        setState({ data: null, error: e.message || "An unknown error occurred during analysis." });
+      }
+    });
+  }
+  
   const stopCamera = () => {
     codeReader.current.reset();
     setShowCamera(false);
   };
-  
-  useEffect(() => {
-    if (showCamera && !capturedImage) {
-      const startScan = async () => {
-        try {
-          // Ensure we have camera permission first.
-          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-          stream.getTracks().forEach(track => track.stop()); // Stop the permission-check stream immediately.
-          setHasCameraPermission(true);
 
-          if (videoRef.current) {
-            codeReader.current.decodeFromVideoDevice(undefined, videoRef.current, (result, err) => {
-              if (result) {
-                setDescription(result.getText());
-                stopCamera();
-                toast({
-                  title: "Barcode Scanned!",
-                  description: `The barcode has been entered into the description field.`
-                });
-              }
-              if (err && !(err instanceof NotFoundException)) {
-                console.error("Barcode scanning error:", err);
-                // Optionally show a toast for other errors
-              }
-            });
-          }
-        } catch (error) {
+  useEffect(() => {
+    if (!showCamera || capturedImage) return;
+
+    let isCancelled = false;
+
+    const startScan = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (isCancelled) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        setHasCameraPermission(true);
+
+        if (videoRef.current) {
+          // Use decodeFromVideoDevice for more reliable stream handling
+          codeReader.current.decodeFromVideoDevice(undefined, videoRef.current, (result, err) => {
+            if (result) {
+              setDescription(result.getText());
+              stopCamera();
+              toast({
+                title: "Barcode Scanned!",
+                description: `The barcode has been entered into the description field.`
+              });
+            }
+            if (err && !(err instanceof NotFoundException)) {
+              console.error("Barcode scanning error:", err);
+            }
+          });
+        }
+      } catch (error) {
+        if (!isCancelled) {
           console.error('Error accessing camera:', error);
           setHasCameraPermission(false);
           setShowCamera(false);
@@ -168,13 +216,13 @@ export default function ScannerForm() {
             description: 'Please enable camera permissions in your browser settings.',
           });
         }
-      };
+      }
+    };
 
-      startScan();
-    }
+    startScan();
 
-    // This is the crucial cleanup function
     return () => {
+      isCancelled = true;
       codeReader.current.reset();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -216,9 +264,9 @@ export default function ScannerForm() {
             const dataUrl = canvas.toDataURL('image/png');
             setCapturedImage(dataUrl);
             setImagePreview(dataUrl);
-            // Stop the scanner and video stream
+            // Stop the scanner but keep camera view open
             codeReader.current.reset();
-            setShowCamera(true); // Keep camera "view" open to show the captured image
+            setShowCamera(true);
         }
     }
   };
@@ -233,7 +281,7 @@ export default function ScannerForm() {
         const formData = new FormData(formRef.current);
         formData.set('capturedImage', capturedImage);
         formData.delete('image');
-        formAction(formData);
+        handleAction(formData);
     }
     setShowCamera(false); // Close the camera view
   };
@@ -250,7 +298,7 @@ export default function ScannerForm() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-            <form action={formAction} ref={formRef} className="space-y-4">
+            <form action={handleAction} ref={formRef} className="space-y-4">
               <input type="hidden" name="capturedImage" value={capturedImage || ''} />
               {!showCamera && (
                 <>
@@ -262,6 +310,7 @@ export default function ScannerForm() {
                       placeholder="e.g., 'plastic water bottle', '978-0321765723'"
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
+                      disabled={isPending}
                     />
                   </div>
     
@@ -270,7 +319,7 @@ export default function ScannerForm() {
                   <div className="space-y-2">
                       <Label htmlFor="image-upload">Upload an Image</Label>
                       <div className="relative">
-                          <Input id="image-upload" name="image" type="file" accept="image/*" className="pl-10" onChange={handleImageChange} ref={fileInputRef} />
+                          <Input id="image-upload" name="image" type="file" accept="image/*" className="pl-10" onChange={handleImageChange} ref={fileInputRef} disabled={isPending} />
                           <Paperclip className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                       </div>
                   </div>
@@ -282,8 +331,8 @@ export default function ScannerForm() {
                   )}
                   
                   <div className="flex flex-col md:flex-row gap-2 pt-2">
-                    <Button type="submit" className="w-full md:flex-1">Scan Item</Button>
-                    <Button type="button" variant="outline" onClick={handleScanWithCamera} className="w-full md:flex-1">
+                    <ScanButton />
+                    <Button type="button" variant="outline" onClick={handleScanWithCamera} className="w-full md:flex-1" disabled={isPending}>
                         <Video className="mr-2 h-4 w-4" />
                         Scan with Camera
                     </Button>
@@ -307,16 +356,16 @@ export default function ScannerForm() {
 
                   <div className="flex gap-2 mt-2 justify-center">
                     {!capturedImage ? (
-                      <Button type="button" onClick={captureImage}>
+                      <Button type="button" onClick={captureImage} disabled={isPending}>
                         <ImageIcon className="mr-2 h-4 w-4" />
                         Capture Image
                       </Button>
                     ) : (
                       <>
-                        <Button type="button" variant="outline" onClick={recaptureImage}>
+                        <Button type="button" variant="outline" onClick={recaptureImage} disabled={isPending}>
                           Recapture
                         </Button>
-                        <Button type="button" onClick={useImageAndSubmit}>
+                        <Button type="button" onClick={useImageAndSubmit} disabled={isPending}>
                           Use Image &amp; Scan
                         </Button>
                       </>
@@ -337,7 +386,9 @@ export default function ScannerForm() {
       </Card>
       
       <div className="h-full">
-        {state.data ? (
+        {isPending ? (
+            <AnalysisPlaceholder />
+        ) : state.data ? (
           <Card className="bg-transparent border-0 shadow-none h-full">
             <CardHeader>
               <CardTitle className="font-headline">Disposal Guidance</CardTitle>
