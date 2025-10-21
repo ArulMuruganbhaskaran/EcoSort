@@ -8,9 +8,9 @@
     },
     {
       "id": "map-placeholder",
-      "description": "A stylized map showing streets and location pins for recycling centers.",
-      "imageUrl": "https://images.unsplash.com/photo-1717343823307-973d0903d222?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjaXR5JTIwbWFwfGVufDB8fHx8MTc2MDk1ODM1MXww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "city map"
+      "description": "A map of India showing states and union territories.",
+      "imageUrl": "https://images.unsplash.com/photo-1625865019815-2fa621c72a2b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxJbmRpYSUyMG1hcHxlbnwwfHx8fDE3MjE2NzU5OTR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "India map"
     },
     {
       "id": "reward-voucher-1",
