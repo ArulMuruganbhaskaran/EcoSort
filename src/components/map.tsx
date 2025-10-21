@@ -7,9 +7,9 @@ import L from 'leaflet';
 
 // Create a custom icon instance, bypassing the default.
 const customIcon = L.icon({
-  iconUrl: require('leaflet/dist/images/marker-icon.png').default.src,
-  iconRetinaUrl: require('leaflet/dist/images/marker-icon-2x.png').default.src,
-  shadowUrl: require('leaflet/dist/images/marker-shadow.png').default.src,
+  iconUrl: '/marker-icon.png',
+  iconRetinaUrl: '/marker-icon-2x.png',
+  shadowUrl: '/marker-shadow.png',
   iconSize: [25, 41],
   iconAnchor: [12, 41],
   popupAnchor: [1, -34],
