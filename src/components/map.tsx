@@ -6,14 +6,12 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
 // Create a custom icon instance, bypassing the default.
-const customIcon = L.icon({
-  iconUrl: '/marker-icon.png',
-  iconRetinaUrl: '/marker-icon-2x.png',
-  shadowUrl: '/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
+const customIcon = L.divIcon({
+  html: `<div style="font-size: 1.5rem; color: hsl(var(--primary));">♻️</div>`,
+  className: 'bg-transparent border-0',
+  iconSize: [24, 24],
+  iconAnchor: [12, 24],
+  popupAnchor: [0, -24],
 });
 
 
