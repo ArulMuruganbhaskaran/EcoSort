@@ -56,16 +56,6 @@ async function handleScanAction(
   }
 }
 
-function SubmitButton() {
-  // We can't use useFormStatus here because this component is outside the form with the new camera flow
-  // We'll just show the static text.
-  return (
-    <Button type="submit" className="w-full md:w-auto">
-        Scan Item
-    </Button>
-  );
-}
-
 function DisposalTip({ tip }: { tip: string }) {
     const lowerTip = tip.toLowerCase();
     let Icon = AlertCircle;
@@ -103,6 +93,7 @@ export default function ScannerForm() {
   const codeReader = useRef<BrowserMultiFormatReader | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (state.error) {
@@ -136,26 +127,22 @@ export default function ScannerForm() {
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         
-        // This is a new reader for each camera session
         const localCodeReader = new BrowserMultiFormatReader();
         codeReader.current = localCodeReader;
 
-        // Using a variable to prevent multiple toasts for the same scan
         let lastScannedResult: string | null = null;
 
         localCodeReader.decodeFromStream(stream, videoRef.current, (result, err) => {
-          // Check if the component is still mounted and the stream is active before processing
           if (videoRef.current?.srcObject) {
             if (result && result.getText() !== lastScannedResult) {
               lastScannedResult = result.getText();
               setDescription(lastScannedResult);
-              stopCamera(); // Stop camera after successful scan
+              stopCamera();
               toast({
                 title: "Barcode Scanned!",
                 description: `The barcode has been entered into the description field.`
               });
             }
-            // We ignore NotFoundException as it's part of normal scanning
             if (err && err.name !== 'NotFoundException' && err.name !== 'NotAllowedError') {
               console.error("Barcode scanning error:", err);
             }
@@ -191,6 +178,9 @@ export default function ScannerForm() {
     setShowCamera(true);
     setCapturedImage(null);
     setImagePreview(null);
+    if(fileInputRef.current) {
+        fileInputRef.current.value = '';
+    }
     startCamera();
   };
 
@@ -205,9 +195,8 @@ export default function ScannerForm() {
             context.drawImage(video, 0, 0, canvas.width, canvas.height);
             const dataUrl = canvas.toDataURL('image/png');
             setCapturedImage(dataUrl);
-            setImagePreview(dataUrl); // Show preview
+            setImagePreview(dataUrl);
             
-            // Stop the camera stream after capturing image
             if (videoRef.current && videoRef.current.srcObject) {
                 const stream = videoRef.current.srcObject as MediaStream;
                 stream.getTracks().forEach(track => track.stop());
@@ -224,13 +213,12 @@ export default function ScannerForm() {
   const recaptureImage = () => {
     setCapturedImage(null);
     setImagePreview(null);
-    startCamera(); // Restart camera to recapture
+    startCamera();
   };
 
   const useImage = () => {
     if (!capturedImage || !formRef.current) return;
   
-    // Convert data URL to File object and submit form
     fetch(capturedImage)
       .then(res => res.blob())
       .then(blob => {
@@ -238,12 +226,10 @@ export default function ScannerForm() {
         const dataTransfer = new DataTransfer();
         dataTransfer.items.add(file);
         
-        const imageInput = formRef.current?.elements.namedItem('image') as HTMLInputElement;
-        if(imageInput) {
-            imageInput.files = dataTransfer.files;
+        if (fileInputRef.current) {
+            fileInputRef.current.files = dataTransfer.files;
         }
 
-        // Create a new FormData object to pass to the action
         const formData = new FormData(formRef.current!);
         formAction(formData);
       });
@@ -265,7 +251,6 @@ export default function ScannerForm() {
         </CardHeader>
         <CardContent>
             <form action={formAction} ref={formRef} className="space-y-4">
-              <input type="file" name="image" className="hidden" />
               {showCamera ? (
                 <div className="relative">
                   {!capturedImage && (
@@ -291,7 +276,7 @@ export default function ScannerForm() {
                           Recapture
                         </Button>
                         <Button type="button" onClick={useImage}>
-                          Use Image
+                          Use Image &amp; Scan
                         </Button>
                       </>
                     )}
@@ -323,7 +308,7 @@ export default function ScannerForm() {
                   <div className="space-y-2">
                       <Label htmlFor="image-upload">Upload an Image</Label>
                       <div className="relative">
-                          <Input id="image-upload" name="image" type="file" accept="image/*" className="pl-10" onChange={handleImageChange} />
+                          <Input id="image-upload" name="image" type="file" accept="image/*" className="pl-10" onChange={handleImageChange} ref={fileInputRef} />
                           <Paperclip className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                       </div>
                   </div>
