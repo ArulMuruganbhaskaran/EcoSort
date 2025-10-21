@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useActionState, useEffect, useRef } from 'react';
-import { Camera, Loader2, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X, Image as ImageIcon } from 'lucide-react';
+import { Camera, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X, Image as ImageIcon } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/library';
 import { suggestWasteDisposalTips, SuggestWasteDisposalTipsOutput } from '@/ai/flows/suggest-waste-disposal-tips';
 import { Button } from '@/components/ui/button';
@@ -77,7 +77,7 @@ function DisposalTip({ tip }: { tip: string }) {
     } else if (lowerTip.includes('organic') || lowerTip.includes('compost') || lowerTip.includes('green bin')) {
       Icon = Leaf;
       colorClass = 'text-green-600';
-    } else if (lowerTip.includes('non-recyclable') || lowerTip.includes('trash') || lowerTip.includes('red bin') || lowerTip.includes('black bin')) {
+    } else if (lowerTip.includes('non-recyclable') || lowerTip.includes('trash') || lowerTip.includes('landfill') || lowerTip.includes('garbage') || lowerTip.includes('black bin')) {
       Icon = Trash2;
       colorClass = 'text-red-500';
     }
@@ -136,17 +136,25 @@ export default function ScannerForm() {
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         
-        codeReader.current.decodeFromStream(stream, videoRef.current, (result, err) => {
-          if (result) {
-            setDescription(result.getText());
-            stopCamera();
-            toast({
-              title: "Barcode Scanned!",
-              description: `The barcode has been entered into the description field.`
-            })
-          }
-          if (err && !(err instanceof DOMException && err.name === 'NotAllowedError')) {
-             // Not an error from stopping the stream
+        // This is a new reader for each camera session
+        const localCodeReader = new BrowserMultiFormatReader();
+        codeReader.current = localCodeReader;
+
+        localCodeReader.decodeFromStream(stream, videoRef.current, (result, err) => {
+          // Check if the component is still mounted and the stream is active before processing
+          if (videoRef.current?.srcObject) {
+            if (result) {
+              setDescription(result.getText());
+              stopCamera(); // Stop camera after successful scan
+              toast({
+                title: "Barcode Scanned!",
+                description: `The barcode has been entered into the description field.`
+              });
+            }
+            // We ignore NotFoundException as it's part of normal scanning
+            if (err && err.name !== 'NotFoundException' && err.name !== 'NotAllowedError') {
+              console.error("Barcode scanning error:", err);
+            }
           }
         });
       }
@@ -163,19 +171,21 @@ export default function ScannerForm() {
   };
 
   const stopCamera = () => {
+    if (codeReader.current) {
+      codeReader.current.reset();
+    }
     if (videoRef.current && videoRef.current.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream;
       stream.getTracks().forEach(track => track.stop());
       videoRef.current.srcObject = null;
     }
-    codeReader.current.reset();
     setShowCamera(false);
-    setCapturedImage(null);
   };
 
   const handleScanWithCamera = () => {
     setShowCamera(true);
     setCapturedImage(null);
+    setImagePreview(null);
     startCamera();
   };
 
@@ -191,6 +201,16 @@ export default function ScannerForm() {
             const dataUrl = canvas.toDataURL('image/png');
             setCapturedImage(dataUrl);
             setImagePreview(dataUrl); // Show preview
+            
+            // Stop the camera stream after capturing image
+            if (videoRef.current && videoRef.current.srcObject) {
+                const stream = videoRef.current.srcObject as MediaStream;
+                stream.getTracks().forEach(track => track.stop());
+                videoRef.current.srcObject = null;
+            }
+            if (codeReader.current) {
+                codeReader.current.reset();
+            }
         }
     }
   };
@@ -198,24 +218,30 @@ export default function ScannerForm() {
   const recaptureImage = () => {
     setCapturedImage(null);
     setImagePreview(null);
+    startCamera(); // Restart camera to recapture
   };
 
-  const useImage = async () => {
+  const useImage = () => {
     if (!capturedImage || !formRef.current) return;
   
-    // Convert data URL to File object
-    const res = await fetch(capturedImage);
-    const blob = await res.blob();
-    const file = new File([blob], "capture.png", { type: "image/png" });
-  
-    // Use FormData to submit the form programmatically
-    const formData = new FormData(formRef.current);
-    formData.set('image', file); // Set the captured image
-    
-    // Manually trigger the form action
-    formRef.current.requestSubmit();
+    // Convert data URL to File object and submit form
+    fetch(capturedImage)
+      .then(res => res.blob())
+      .then(blob => {
+        const file = new File([blob], "capture.png", { type: "image/png" });
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        
+        const imageInput = formRef.current?.elements.namedItem('image') as HTMLInputElement;
+        if(imageInput) {
+            imageInput.files = dataTransfer.files;
+        }
+
+        formRef.current?.requestSubmit();
+      });
   
     stopCamera();
+    setShowCamera(false);
   };
 
 
@@ -293,7 +319,7 @@ export default function ScannerForm() {
                       </div>
                   </div>
     
-                  {imagePreview && (
+                  {imagePreview && !showCamera && (
                       <div className="mt-4">
                           <img src={imagePreview} alt="Image preview" className="rounded-lg max-h-48 w-auto mx-auto" />
                       </div>
