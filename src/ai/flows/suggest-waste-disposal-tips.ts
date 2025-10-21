@@ -50,8 +50,8 @@ Your process is as follows:
 1.  First, determine if the 'itemDescription' is a barcode number (like a UPC or EAN).
 2.  If it is a barcode, use your database to identify the exact product it corresponds to (e.g., "Coca-Cola 12oz can").
 3.  Based on the identified product, determine its material composition (e.g., aluminum can, cardboard packaging).
-4.  Provide specific disposal instructions based on these materials (e.g., "The aluminum can is recyclable. Please rinse and place it in the blue bin.", "The cardboard box is recyclable. Please flatten it before recycling.").
-5.  If the 'itemDescription' is not a barcode, analyze the description and/or image to identify the item and its materials, then provide disposal guidance.
+4.  Provide specific disposal instructions based on these materials. **Crucially, you must specify the color of the disposal bin to use (e.g., "blue bin" for recycling, "green bin" for compost, "black bin" for trash).** For example: "The aluminum can is recyclable. Please rinse and place it in the blue bin."
+5.  If the 'itemDescription' is not a barcode, analyze the description and/or image to identify the item and its materials, then provide disposal guidance, making sure to specify the bin color.
 6.  If you cannot identify the item from the given information, provide a clear message asking for more details.
 `,
 });
