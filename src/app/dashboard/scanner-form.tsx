@@ -149,25 +149,25 @@ export default function ScannerForm() {
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         
-        // Ensure video is ready before decoding
-        videoRef.current.onloadedmetadata = () => {
-            const localCodeReader = new BrowserMultiFormatReader();
-            codeReader.current = localCodeReader;
-    
-            localCodeReader.decodeFromStream(videoRef.current!, stream, (result, err) => {
-              if (result && videoRef.current?.srcObject) { // Check if stream is still active
-                setDescription(result.getText());
-                stopCamera();
-                toast({
-                  title: "Barcode Scanned!",
-                  description: `The barcode has been entered into the description field.`
-                });
-                setShowCamera(false);
-              }
-              if (err && !['NotFoundException', 'ChecksumException', 'FormatException'].includes(err.name)) {
-                console.error("Barcode scanning error:", err);
-              }
-            });
+        videoRef.current.oncanplay = () => {
+          if (!videoRef.current) return;
+          const localCodeReader = new BrowserMultiFormatReader();
+          codeReader.current = localCodeReader;
+  
+          localCodeReader.decodeFromStream(videoRef.current, stream, (result, err) => {
+            if (result && videoRef.current?.srcObject) { 
+              setDescription(result.getText());
+              stopCamera();
+              toast({
+                title: "Barcode Scanned!",
+                description: `The barcode has been entered into the description field.`
+              });
+              setShowCamera(false);
+            }
+            if (err && !['NotFoundException', 'ChecksumException', 'FormatException'].includes(err.name)) {
+              console.error("Barcode scanning error:", err);
+            }
+          });
         }
       }
     } catch (error) {
