@@ -1,6 +1,4 @@
-
 'use client';
-import Image from 'next/image';
 import { MapPin, Phone, Clock } from 'lucide-react';
 import {
   Card,
@@ -17,9 +15,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import placeholderImages from '@/lib/placeholder-images.json';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import dynamic from 'next/dynamic';
+import 'leaflet/dist/leaflet.css';
 
 const recyclingCenters = [
   {
@@ -29,6 +28,7 @@ const recyclingCenters = [
     phone: '+91 98733 22733',
     hours: 'Mon-Sat: 10am - 6pm',
     accepts: ['E-Waste', 'Batteries'],
+    coords: [28.498, 77.087],
   },
   {
     name: 'EcoReco',
@@ -37,6 +37,7 @@ const recyclingCenters = [
     phone: '+91 22 4972 9843',
     hours: 'Mon-Sat: 9am - 6pm',
     accepts: ['Plastic', 'Metal', 'E-Waste'],
+    coords: [19.11, 72.86],
   },
   {
     name: 'Saahas Zero Waste',
@@ -45,14 +46,20 @@ const recyclingCenters = [
     phone: '+91 97421 97422',
     hours: 'Mon-Fri: 9am - 5pm',
     accepts: ['Plastic', 'Paper', 'Organic Waste'],
+    coords: [12.91, 77.61],
   },
 ];
 
-export default function LocatorPage() {
-  const mapImage = placeholderImages.placeholderImages.find(
-    (img) => img.id === 'map-placeholder'
-  );
+const Map = dynamic(
+  () => import('@/components/map'),
+  { 
+    loading: () => <div className="w-full h-full bg-muted animate-pulse" />,
+    ssr: false
+  }
+);
 
+
+export default function LocatorPage() {
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between mb-6">
@@ -122,16 +129,7 @@ export default function LocatorPage() {
           </div>
         </div>
         <div className="md:col-span-2 lg:col-span-3 h-[400px] md:h-full rounded-lg overflow-hidden border shadow-sm">
-          {mapImage && (
-            <Image
-              src={mapImage.imageUrl}
-              alt={mapImage.description}
-              data-ai-hint={mapImage.imageHint}
-              width={1200}
-              height={800}
-              className="w-full h-full object-cover"
-            />
-          )}
+          <Map centers={recyclingCenters} />
         </div>
       </div>
     </div>
