@@ -27,11 +27,11 @@ async function handleScanAction(
   formData: FormData
 ): Promise<FormState> {
   const itemDescription = formData.get('itemDescription') as string;
-  let imageFile = formData.get('image') as File;
+  let imageFile = formData.get('image') as File | null;
 
   // Handle image captured from camera
   const capturedImage = formData.get('capturedImage') as string;
-  if (capturedImage) {
+  if (capturedImage && (!imageFile || imageFile.size === 0)) {
     const res = await fetch(capturedImage);
     const blob = await res.blob();
     imageFile = new File([blob], "capture.png", { type: "image/png" });
@@ -102,7 +102,6 @@ export default function ScannerForm() {
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const capturedImageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (state.error) {
@@ -205,16 +204,8 @@ export default function ScannerForm() {
             const dataUrl = canvas.toDataURL('image/png');
             setCapturedImage(dataUrl);
             setImagePreview(dataUrl);
-            
-            if (videoRef.current && videoRef.current.srcObject) {
-                const stream = videoRef.current.srcObject as MediaStream;
-                stream.getTracks().forEach(track => track.stop());
-                videoRef.current.srcObject = null;
-            }
-            if (codeReader.current) {
-                codeReader.current.reset();
-                codeReader.current = null;
-            }
+            stopCamera();
+            setShowCamera(true); // Keep camera view open to show preview
         }
     }
   };
@@ -227,10 +218,11 @@ export default function ScannerForm() {
 
   const useImageAndSubmit = () => {
     if (formRef.current) {
-        if(capturedImageInputRef.current) {
-           capturedImageInputRef.current.value = capturedImage || '';
+        const formData = new FormData(formRef.current);
+        if (capturedImage) {
+            formData.set('capturedImage', capturedImage);
         }
-        formRef.current.requestSubmit();
+        formAction(formData);
     }
     stopCamera();
     setShowCamera(false);
@@ -260,7 +252,7 @@ export default function ScannerForm() {
                         <img src={capturedImage} alt="Captured preview" className="rounded-lg w-full" />
                       </div>
                   )}
-                  <Button variant="ghost" size="icon" className="absolute top-2 right-2 rounded-full bg-black/50 hover:bg-black/75 text-white z-10" onClick={stopCamera}>
+                  <Button variant="ghost" size="icon" className="absolute top-2 right-2 rounded-full bg-black/50 hover:bg-black/75 text-white z-10" onClick={() => { stopCamera(); setShowCamera(false); }}>
                       <X className="h-5 w-5" />
                   </Button>
                   <div className="flex gap-2 mt-2 justify-center">
@@ -366,5 +358,3 @@ export default function ScannerForm() {
     </div>
   );
 }
-
-    
