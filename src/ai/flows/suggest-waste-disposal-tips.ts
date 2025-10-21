@@ -13,7 +13,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const SuggestWasteDisposalTipsInputSchema = z.object({
-  itemDescription: z.string().describe('A description of the item to be disposed of.'),
+  itemDescription: z.string().describe('A description of the item to be disposed of. This could be a product name, a material type, or a barcode number.'),
   imageUri: z
     .string()
     .optional()
@@ -38,14 +38,16 @@ const prompt = ai.definePrompt({
   name: 'suggestWasteDisposalTipsPrompt',
   input: {schema: SuggestWasteDisposalTipsInputSchema},
   output: {schema: SuggestWasteDisposalTipsOutputSchema},
-  prompt: `Based on the following item description and optional image, suggest possible disposal methods or categories.
+  prompt: `You are a waste management expert. Based on the following item description, which may be a product name, a material, or a barcode, identify the item and suggest possible disposal methods or categories.
+
+If the description is a barcode, identify the product it belongs to and then provide disposal guidance.
 
 Item Description: {{{itemDescription}}}
 {{~#if imageUri}}
 Image: {{media url=imageUri}}
 {{~/if}}
 
-Provide a list of suggested disposal methods or categories based on the identified materials.
+Provide a list of suggested disposal methods or categories based on the identified materials. If you cannot determine the item, provide a generic message asking for more information.
 `,
 });
 
