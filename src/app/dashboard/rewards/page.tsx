@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { Trophy } from 'lucide-react';
-import { doc, runTransaction, serverTimestamp, onSnapshot, Transaction } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, onSnapshot, collection } from 'firebase/firestore';
 
 import {
   Card,
@@ -17,42 +17,42 @@ import {
 import { Button } from '@/components/ui/button';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { Progress } from '@/components/ui/progress';
-import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError, useMemoFirebase, useCollection } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const rewards = [
-  {
-    id: 'badge-green-starter',
-    title: "Digital Badge: 'Green Starter'",
-    points: 0,
-    imageId: 'reward-badge-starter',
-  },
-  {
-    id: 'badge-eco-warrior',
-    title: "Digital Badge: 'Eco-Warrior'",
-    points: 500,
-    imageId: 'reward-badge-1',
-  },
-  {
-    id: 'recharge-50',
-    title: '₹50 Mobile Recharge Voucher',
-    points: 1000,
-    imageId: 'reward-recharge',
-  },
-  {
-    id: 'zomato-100',
-    title: '₹100 Off on Zomato Order',
-    points: 1500,
-    imageId: 'reward-zomato',
-  },
-  {
-    id: 'myntra-150',
-    title: '₹150 Off on Myntra',
-    points: 2000,
-    imageId: 'reward-myntra',
-  },
-];
+    {
+      id: 'badge-green-starter',
+      title: "Digital Badge: 'Green Starter'",
+      points: 0,
+      imageId: 'reward-badge-starter',
+    },
+    {
+      id: 'badge-eco-warrior',
+      title: "Digital Badge: 'Eco-Warrior'",
+      points: 500,
+      imageId: 'reward-badge-1',
+    },
+    {
+      id: 'recharge-50',
+      title: '₹50 Mobile Recharge Voucher',
+      points: 1000,
+      imageId: 'reward-recharge',
+    },
+    {
+      id: 'zomato-100',
+      title: '₹100 Off on Zomato Order',
+      points: 1500,
+      imageId: 'reward-zomato',
+    },
+    {
+      id: 'myntra-150',
+      title: '₹150 Off on Myntra',
+      points: 2000,
+      imageId: 'reward-myntra',
+    },
+  ];
 
 const nextRewardTier = 2000;
 
@@ -62,6 +62,17 @@ export default function RewardsPage() {
   const { user, isUserLoading } = useUser();
   const [userPoints, setUserPoints] = useState(0);
   const [isUserDocLoading, setIsUserDocLoading] = useState(true);
+
+  const userRewardsRef = useMemoFirebase(() => {
+    if (!user?.uid || !firestore) return null;
+    return collection(firestore, 'users', user.uid, 'userRewards');
+  }, [user?.uid, firestore]);
+
+  const { data: redeemedRewards, isLoading: areRedeemedRewardsLoading } = useCollection(userRewardsRef);
+  
+  const redeemedRewardIds = useMemo(() => {
+    return new Set(redeemedRewards?.map(r => r.rewardId));
+  }, [redeemedRewards]);
 
 
   useEffect(() => {
@@ -97,56 +108,53 @@ export default function RewardsPage() {
         return;
     }
 
+    if (redeemedRewardIds.has(reward.id)) {
+        toast({ variant: 'destructive', title: 'Already Redeemed', description: 'You have already redeemed this reward.' });
+        return;
+    }
+
     const userRef = doc(firestore, 'users', user.uid);
-    const userRewardRef = doc(firestore, 'users', user.uid, 'userRewards', `${reward.id}-${Date.now()}`);
+    const userRewardRef = doc(firestore, 'users', user.uid, 'userRewards', reward.id);
 
-    try {
-        await runTransaction(firestore, async (transaction) => {
-            const userDoc = await transaction.get(userRef);
-            let currentPoints = 0;
+    runTransaction(firestore, async (transaction) => {
+        const userDoc = await transaction.get(userRef);
+        let currentPoints = 0;
 
-            // If the user document exists, get the current points.
-            // If not, we'll start from 0, but we will still proceed.
-            if (userDoc.exists()) {
-                currentPoints = userDoc.data().ecoPoints || 0;
-            }
+        if (userDoc.exists()) {
+            currentPoints = userDoc.data().ecoPoints || 0;
+        }
 
-            if (currentPoints < reward.points) {
-                throw new Error("You don't have enough points to redeem this reward.");
-            }
+        if (currentPoints < reward.points) {
+            throw new Error("You don't have enough points to redeem this reward.");
+        }
 
-            const newPoints = currentPoints - reward.points;
+        const newPoints = currentPoints - reward.points;
+        
+        const userData = {
+            ecoPoints: newPoints,
+            email: user.email,
+            username: user.displayName,
+            registrationDate: user.metadata.creationTime || new Date().toISOString(),
+        };
 
-            // Update user's points. If doc doesn't exist, this will fail,
-            // but the rule should allow creation if needed.
-            // We'll focus on updating for now.
-             if (userDoc.exists()) {
-                transaction.update(userRef, { ecoPoints: newPoints });
-            } else {
-                // This case is for brand new users.
-                // The security rules should allow a user to create their own doc.
-                transaction.set(userRef, { 
-                    ecoPoints: newPoints,
-                    email: user.email,
-                    username: user.displayName,
-                    registrationDate: new Date().toISOString(),
-                });
-            }
+        if (userDoc.exists()) {
+            transaction.update(userRef, { ecoPoints: newPoints });
+        } else {
+            transaction.set(userRef, userData, { merge: true });
+        }
 
-            // Create a record of the redeemed reward.
-            transaction.set(userRewardRef, {
-                rewardId: reward.id,
-                redemptionDate: serverTimestamp(),
-                rewardName: reward.title,
-                pointsCost: reward.points,
-            });
+        transaction.set(userRewardRef, {
+            rewardId: reward.id,
+            redemptionDate: serverTimestamp(),
+            rewardName: reward.title,
+            pointsCost: reward.points,
         });
-
+    }).then(() => {
         toast({
             title: 'Reward Redeemed!',
             description: `You have successfully redeemed "${reward.title}".`,
         });
-    } catch (e: any) {
+    }).catch((e: any) => {
         if (e.message.includes("enough points")) {
             toast({
                 variant: 'destructive',
@@ -167,10 +175,10 @@ export default function RewardsPage() {
             });
             errorEmitter.emit('permission-error', permissionError);
         }
-    }
+    });
   };
 
-  const isLoading = isUserLoading || isUserDocLoading;
+  const isLoading = isUserLoading || isUserDocLoading || areRedeemedRewardsLoading;
 
   return (
     <div className="flex flex-col gap-6">
@@ -218,6 +226,7 @@ export default function RewardsPage() {
             const image = placeholderImages.placeholderImages.find(
               (img) => img.id === reward.imageId
             );
+            const isRedeemed = redeemedRewardIds.has(reward.id);
             const canRedeem = userPoints >= reward.points;
 
             return (
@@ -233,6 +242,11 @@ export default function RewardsPage() {
                         className="object-cover rounded-t-lg"
                       />
                     )}
+                     {isRedeemed && (
+                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center rounded-t-lg">
+                        <span className="text-white font-bold text-lg">REDEEMED</span>
+                      </div>
+                    )}
                   </div>
                 </CardHeader>
                 <CardContent className="flex-1 pt-6">
@@ -242,8 +256,8 @@ export default function RewardsPage() {
                   <div className="font-bold text-primary">
                     {reward.points > 0 ? `${reward.points.toLocaleString()} pts` : 'Free'}
                   </div>
-                  <Button onClick={() => handleRedeem(reward)} disabled={!canRedeem || isLoading}>
-                    Redeem
+                  <Button onClick={() => handleRedeem(reward)} disabled={!canRedeem || isLoading || isRedeemed}>
+                    {isRedeemed ? 'Redeemed' : 'Redeem'}
                   </Button>
                 </CardFooter>
               </Card>
