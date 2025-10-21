@@ -1,9 +1,10 @@
 
 'use client';
 
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Trophy } from 'lucide-react';
-import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, onSnapshot } from 'firebase/firestore';
 
 import {
   Card,
@@ -16,7 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { Progress } from '@/components/ui/progress';
-import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -53,15 +54,30 @@ export default function RewardsPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
+  const [userPoints, setUserPoints] = useState(0);
+  const [isUserDocLoading, setIsUserDocLoading] = useState(true);
 
-  const userDocRef = useMemoFirebase(() => {
-    if (!firestore || !user?.uid) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [firestore, user?.uid]);
 
-  const { data: userData, isLoading: isUserDocLoading } = useDoc<{ ecoPoints: number }>(userDocRef);
+  useEffect(() => {
+    if (user?.uid && firestore) {
+      setIsUserDocLoading(true);
+      const userRef = doc(firestore, 'users', user.uid);
+      const unsubscribe = onSnapshot(userRef, (doc) => {
+        if (doc.exists()) {
+          setUserPoints(doc.data().ecoPoints || 0);
+        }
+        setIsUserDocLoading(false);
+      }, (error) => {
+        console.error("Error fetching user data:", error);
+        setIsUserDocLoading(false);
+      });
 
-  const userPoints = userData?.ecoPoints ?? 0;
+      return () => unsubscribe();
+    } else {
+        setIsUserDocLoading(false);
+        setUserPoints(0);
+    }
+  }, [user?.uid, firestore]);
 
   const handleRedeem = async (reward: (typeof rewards)[0]) => {
     if (!user || !firestore) {
