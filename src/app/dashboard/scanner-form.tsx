@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useActionState, useEffect } from 'react';
+import { useState, useActionState, useEffect, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
-import { Camera, Loader2, Paperclip, Recycle, Trash2, Leaf, AlertCircle } from 'lucide-react';
+import { Camera, Loader2, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X } from 'lucide-react';
+import { BrowserMultiFormatReader } from '@zxing/library';
 import { suggestWasteDisposalTips, SuggestWasteDisposalTipsOutput } from '@/ai/flows/suggest-waste-disposal-tips';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -100,6 +101,10 @@ export default function ScannerForm() {
   const [state, formAction] = useActionState(handleScanAction, initialState);
   const { toast } = useToast();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [showCamera, setShowCamera] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const codeReader = useRef(new BrowserMultiFormatReader());
 
   useEffect(() => {
     if (state.error) {
@@ -125,45 +130,118 @@ export default function ScannerForm() {
     }
   };
 
+  const startCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      setHasCameraPermission(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        
+        codeReader.current.decodeFromStream(stream, videoRef.current, (result, err) => {
+          if (result) {
+            const descriptionTextarea = document.getElementById('itemDescription') as HTMLTextAreaElement;
+            if(descriptionTextarea) {
+                descriptionTextarea.value = result.getText();
+            }
+            stopCamera();
+            toast({
+              title: "Barcode Scanned!",
+              description: `Code: ${result.getText()}`
+            })
+          }
+          if (err && !(err instanceof DOMException && err.name === 'NotAllowedError')) {
+             // Not an error from stopping the stream
+          }
+        });
+      }
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      setShowCamera(false);
+      toast({
+        variant: 'destructive',
+        title: 'Camera Access Denied',
+        description: 'Please enable camera permissions in your browser settings.',
+      });
+    }
+  };
+
+  const stopCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+    codeReader.current.reset();
+    setShowCamera(false);
+  };
+
+  const handleScanWithCamera = () => {
+    setShowCamera(true);
+    startCamera();
+  };
+
   return (
     <div className="w-full max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
       <Card className="h-full">
         <CardHeader>
           <CardTitle className="font-headline">Analyze Your Item</CardTitle>
           <CardDescription>
-            Describe your item or upload a picture. Our AI will tell you how to
+            Describe your item, upload a picture, or scan a barcode. Our AI will tell you how to
             dispose of it correctly.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={formAction} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="itemDescription">Item Description or Barcode</Label>
-              <Textarea
-                id="itemDescription"
-                name="itemDescription"
-                placeholder="e.g., 'plastic water bottle', '978-0321765723'"
-              />
-            </div>
+          {showCamera ? (
+             <div className="relative">
+                <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" autoPlay muted playsInline />
+                <Button variant="ghost" size="icon" className="absolute top-2 right-2 rounded-full bg-black/50 hover:bg-black/75 text-white" onClick={stopCamera}>
+                    <X className="h-5 w-5" />
+                </Button>
+                {hasCameraPermission === false && (
+                    <Alert variant="destructive" className="mt-4">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertTitle>Camera Access Denied</AlertTitle>
+                        <AlertDescription>Please enable camera permissions to use this feature.</AlertDescription>
+                    </Alert>
+                )}
+             </div>
+          ) : (
+            <form action={formAction} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="itemDescription">Item Description or Barcode</Label>
+                <Textarea
+                  id="itemDescription"
+                  name="itemDescription"
+                  placeholder="e.g., 'plastic water bottle', '978-0321765723'"
+                />
+              </div>
 
-            <div className="text-center text-sm text-muted-foreground my-2">OR</div>
+              <div className="text-center text-sm text-muted-foreground my-2">OR</div>
 
-            <div className="space-y-2">
-                <Label htmlFor="image-upload">Upload an Image</Label>
-                <div className="relative">
-                    <Input id="image-upload" name="image" type="file" accept="image/*" className="pl-10" onChange={handleImageChange} />
-                    <Paperclip className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                </div>
-            </div>
+              <div className="space-y-2">
+                  <Label htmlFor="image-upload">Upload an Image</Label>
+                  <div className="relative">
+                      <Input id="image-upload" name="image" type="file" accept="image/*" className="pl-10" onChange={handleImageChange} />
+                      <Paperclip className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  </div>
+              </div>
 
-            {imagePreview && (
-                <div className="mt-4">
-                    <img src={imagePreview} alt="Image preview" className="rounded-lg max-h-48 w-auto mx-auto" />
-                </div>
-            )}
-
-            <SubmitButton />
-          </form>
+              {imagePreview && (
+                  <div className="mt-4">
+                      <img src={imagePreview} alt="Image preview" className="rounded-lg max-h-48 w-auto mx-auto" />
+                  </div>
+              )}
+              
+              <div className="flex flex-col md:flex-row gap-2">
+                <SubmitButton />
+                <Button type="button" variant="outline" onClick={handleScanWithCamera} className="w-full md:w-auto">
+                    <Video className="mr-2 h-4 w-4" />
+                    Scan with Camera
+                </Button>
+              </div>
+            </form>
+          )}
         </CardContent>
       </Card>
       
