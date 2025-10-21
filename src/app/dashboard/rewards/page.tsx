@@ -23,16 +23,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 const rewards = [
   {
-    id: 'badge-eco-warrior',
-    title: "Digital Badge: 'Eco-Warrior'",
-    points: 500,
-    imageId: 'reward-badge-1',
-  },
-  {
     id: 'badge-green-starter',
     title: "Digital Badge: 'Green Starter'",
     points: 0,
     imageId: 'reward-badge-starter',
+  },
+  {
+    id: 'badge-eco-warrior',
+    title: "Digital Badge: 'Eco-Warrior'",
+    points: 500,
+    imageId: 'reward-badge-1',
   },
   {
     id: 'recharge-50',
@@ -71,6 +71,10 @@ export default function RewardsPage() {
       const unsubscribe = onSnapshot(userRef, (doc) => {
         if (doc.exists()) {
           setUserPoints(doc.data().ecoPoints || 0);
+        } else {
+          // If the document doesn't exist, maybe it hasn't been created yet.
+          // We can assume 0 points until it's created.
+          setUserPoints(0);
         }
         setIsUserDocLoading(false);
       }, (error) => {
@@ -101,17 +105,32 @@ export default function RewardsPage() {
     try {
         await runTransaction(firestore, async (transaction) => {
             const userDoc = await transaction.get(userRef);
-            if (!userDoc.exists()) {
-                throw "User document does not exist!";
-            }
             
-            const currentPoints = userDoc.data().ecoPoints || 0;
+            let currentPoints = 0;
+
+            if (userDoc.exists()) {
+                currentPoints = userDoc.data().ecoPoints || 0;
+            }
+
             if (currentPoints < reward.points) {
-                throw "You don't have enough points to redeem this reward.";
+                throw new Error("You don't have enough points to redeem this reward.");
             }
 
             const newPoints = currentPoints - reward.points;
-            transaction.update(userRef, { ecoPoints: newPoints });
+            
+            if (userDoc.exists()) {
+                transaction.update(userRef, { ecoPoints: newPoints });
+            } else {
+                // If user doc doesn't exist, create it. This can happen for new users.
+                // We assume they start with some points if redeeming a free item,
+                // but the logic here will deduct from 0 if needed.
+                transaction.set(userRef, { 
+                    ecoPoints: newPoints,
+                    email: user.email,
+                    username: user.displayName,
+                    registrationDate: new Date().toISOString(),
+                });
+            }
 
             transaction.set(userRewardRef, {
                 rewardId: reward.id,
@@ -205,7 +224,7 @@ export default function RewardsPage() {
                 </CardContent>
                 <CardFooter className="flex justify-between items-center">
                   <div className="font-bold text-primary">
-                    {reward.points.toLocaleString()} pts
+                    {reward.points > 0 ? `${reward.points.toLocaleString()} pts` : 'Free'}
                   </div>
                   <Button onClick={() => handleRedeem(reward)} disabled={!canRedeem || isLoading}>
                     Redeem
