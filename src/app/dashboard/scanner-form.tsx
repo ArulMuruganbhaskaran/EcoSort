@@ -3,7 +3,7 @@
 
 import { useState, useActionState, useEffect, useRef } from 'react';
 import { Camera, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X, Image as ImageIcon } from 'lucide-react';
-import { BrowserMultiFormatReader } from '@zxing/library';
+import { BrowserMultiFormatReader, NotFoundException } from '@zxing/library';
 import { suggestWasteDisposalTips, SuggestWasteDisposalTipsOutput } from '@/ai/flows/suggest-waste-disposal-tips';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -129,67 +129,52 @@ export default function ScannerForm() {
   }, [state]);
 
   const stopCamera = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
-      videoRef.current.srcObject = null;
-    }
     codeReader.current.reset();
     setShowCamera(false);
   };
   
   useEffect(() => {
-    if (!showCamera || capturedImage) {
-        return;
+    if (showCamera && !capturedImage) {
+      const startScan = async () => {
+        try {
+          // Ensure we have camera permission first.
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          stream.getTracks().forEach(track => track.stop()); // Stop the permission-check stream immediately.
+          setHasCameraPermission(true);
+
+          if (videoRef.current) {
+            codeReader.current.decodeFromVideoDevice(undefined, videoRef.current, (result, err) => {
+              if (result) {
+                setDescription(result.getText());
+                stopCamera();
+                toast({
+                  title: "Barcode Scanned!",
+                  description: `The barcode has been entered into the description field.`
+                });
+              }
+              if (err && !(err instanceof NotFoundException)) {
+                console.error("Barcode scanning error:", err);
+                // Optionally show a toast for other errors
+              }
+            });
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+          setShowCamera(false);
+          toast({
+            variant: 'destructive',
+            title: 'Camera Access Denied',
+            description: 'Please enable camera permissions in your browser settings.',
+          });
+        }
+      };
+
+      startScan();
     }
 
-    const startCamera = async () => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-            setHasCameraPermission(true);
-            
-            const videoEl = videoRef.current;
-            if (videoEl) {
-                videoEl.srcObject = stream;
-                
-                videoEl.oncanplay = () => {
-                  if (!videoEl || !codeReader.current) return;
-          
-                  codeReader.current.decodeFromStream(videoEl, stream, (result, err) => {
-                    if (result && videoEl?.srcObject) { 
-                      setDescription(result.getText());
-                      stopCamera();
-                      toast({
-                        title: "Barcode Scanned!",
-                        description: `The barcode has been entered into the description field.`
-                      });
-                    }
-                    if (err && !['NotFoundException', 'ChecksumException', 'FormatException'].includes(err.name)) {
-                      console.error("Barcode scanning error:", err);
-                    }
-                  });
-                }
-            }
-        } catch (error) {
-            console.error('Error accessing camera:', error);
-            setHasCameraPermission(false);
-            setShowCamera(false);
-            toast({
-                variant: 'destructive',
-                title: 'Camera Access Denied',
-                description: 'Please enable camera permissions in your browser settings.',
-            });
-        }
-    };
-  
-    startCamera();
-  
+    // This is the crucial cleanup function
     return () => {
-      // This cleanup runs when the component unmounts or dependencies change
-      if (videoRef.current && videoRef.current.srcObject) {
-        const stream = videoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach(track => track.stop());
-      }
       codeReader.current.reset();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -231,11 +216,9 @@ export default function ScannerForm() {
             const dataUrl = canvas.toDataURL('image/png');
             setCapturedImage(dataUrl);
             setImagePreview(dataUrl);
-            if (videoRef.current && videoRef.current.srcObject) {
-                const stream = videoRef.current.srcObject as MediaStream;
-                stream.getTracks().forEach(track => track.stop());
-            }
-            setShowCamera(true); // Keep camera view open to show preview
+            // Stop the scanner and video stream
+            codeReader.current.reset();
+            setShowCamera(true); // Keep camera "view" open to show the captured image
         }
     }
   };
@@ -252,7 +235,7 @@ export default function ScannerForm() {
         formData.delete('image');
         formAction(formData);
     }
-    stopCamera();
+    setShowCamera(false); // Close the camera view
   };
 
 
@@ -310,17 +293,18 @@ export default function ScannerForm() {
 
               {showCamera && (
                 <div className="relative">
-                  {!capturedImage && (
-                    <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" autoPlay muted playsInline />
-                  )}
-                  {capturedImage && (
-                      <div>
+                  {capturedImage ? (
+                     <div>
                         <img src={capturedImage} alt="Captured preview" className="rounded-lg w-full" />
                       </div>
+                  ) : (
+                    <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" />
                   )}
-                  <Button variant="ghost" size="icon" className="absolute top-2 right-2 rounded-full bg-black/50 hover:bg-black/75 text-white z-10" onClick={() => { stopCamera(); }}>
+                  
+                  <Button variant="ghost" size="icon" className="absolute top-2 right-2 rounded-full bg-black/50 hover:bg-black/75 text-white z-10" onClick={stopCamera}>
                       <X className="h-5 w-5" />
                   </Button>
+
                   <div className="flex gap-2 mt-2 justify-center">
                     {!capturedImage ? (
                       <Button type="button" onClick={captureImage}>
@@ -380,5 +364,3 @@ export default function ScannerForm() {
     </div>
   );
 }
-
-    
