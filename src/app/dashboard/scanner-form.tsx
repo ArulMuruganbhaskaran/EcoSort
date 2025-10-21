@@ -308,10 +308,6 @@ export default function ScannerForm() {
                       onChange={(e) => setDescription(e.target.value)}
                     />
                   </div>
-
-                  <div className="flex flex-col md:flex-row gap-2">
-                    <SubmitButton />
-                  </div>
     
                   <div className="text-center text-sm text-muted-foreground my-2">OR</div>
     
@@ -330,6 +326,7 @@ export default function ScannerForm() {
                   )}
                   
                   <div className="flex flex-col md:flex-row gap-2 pt-2">
+                    <SubmitButton />
                     <Button type="button" variant="outline" onClick={handleScanWithCamera} className="w-full md:w-auto">
                         <Video className="mr-2 h-4 w-4" />
                         Scan with Camera
