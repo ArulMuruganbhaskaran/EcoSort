@@ -31,7 +31,7 @@ const rewards = [
   {
     id: 'badge-green-starter',
     title: "Digital Badge: 'Green Starter'",
-    points: 500,
+    points: 0,
     imageId: 'reward-badge-starter',
   },
   {
