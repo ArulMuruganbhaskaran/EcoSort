@@ -3,7 +3,7 @@
 
 import { useState, useTransition, useEffect, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
-import { Camera, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Camera, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X, Image as ImageIcon, Loader2, Mic } from 'lucide-react';
 import { BrowserMultiFormatReader, NotFoundException } from '@zxing/library';
 import { suggestWasteDisposalTips, SuggestWasteDisposalTipsOutput } from '@/ai/flows/suggest-waste-disposal-tips';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,14 @@ const initialState: FormState = {
   data: null,
   error: null,
 };
+
+// Extend window to include SpeechRecognition for TypeScript
+declare global {
+  interface Window {
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
+  }
+}
 
 function DisposalTip({ tip }: { tip: string }) {
     const lowerTip = tip.toLowerCase();
@@ -113,6 +121,9 @@ export default function ScannerForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
+
   useEffect(() => {
     if (state.error) {
       toast({
@@ -175,6 +186,66 @@ export default function ScannerForm() {
     codeReader.current.reset();
     setShowCamera(false);
   };
+
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognitionRef.current = new SpeechRecognition();
+      const recognition = recognitionRef.current;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onresult = (event: any) => {
+        let interimTranscript = '';
+        let finalTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+        setDescription(prev => prev + finalTranscript + interimTranscript);
+      };
+
+      recognition.onerror = (event: any) => {
+        console.error('Speech recognition error', event.error);
+        let errorMsg = 'An error occurred during speech recognition.';
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          errorMsg = 'Microphone access denied. Please enable it in your browser settings.';
+        }
+        toast({
+          variant: 'destructive',
+          title: 'Voice Recognition Error',
+          description: errorMsg,
+        });
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+    }
+  }, [toast]);
+
+  const toggleListening = () => {
+    if (!recognitionRef.current) {
+      toast({
+        variant: 'destructive',
+        title: 'Not Supported',
+        description: 'Your browser does not support voice recognition.',
+      });
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current.stop();
+    } else {
+      recognitionRef.current.start();
+    }
+    setIsListening(!isListening);
+  };
+
 
   useEffect(() => {
     if (!showCamera || capturedImage) return;
@@ -308,14 +379,28 @@ export default function ScannerForm() {
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="itemDescription">Item Description or Barcode</Label>
-                    <Textarea
-                      id="itemDescription"
-                      name="itemDescription"
-                      placeholder="e.g., 'plastic water bottle', '978-0321765723'"
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      disabled={isPending}
-                    />
+                    <div className="relative">
+                      <Textarea
+                        id="itemDescription"
+                        name="itemDescription"
+                        placeholder="e.g., 'plastic water bottle', '978-0321765723'"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        disabled={isPending}
+                        className="pr-10"
+                      />
+                       <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className={cn("absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8", isListening && "text-red-500")}
+                        onClick={toggleListening}
+                        disabled={isPending}
+                      >
+                        <Mic className="h-5 w-5" />
+                        <span className="sr-only">Use voice recognition</span>
+                      </Button>
+                    </div>
                   </div>
     
                   <div className="text-center text-sm text-muted-foreground my-2">OR</div>
@@ -419,5 +504,3 @@ export default function ScannerForm() {
     </div>
   );
 }
-
-    
