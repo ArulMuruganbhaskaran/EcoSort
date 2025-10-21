@@ -155,6 +155,7 @@ export default function ScannerForm() {
               title: "Barcode Scanned!",
               description: `The barcode has been entered into the description field.`
             });
+            setShowCamera(false);
           }
           if (err && !['NotFoundException', 'ChecksumException', 'FormatException'].includes(err.name)) {
             console.error("Barcode scanning error:", err);
@@ -183,6 +184,7 @@ export default function ScannerForm() {
       codeReader.current.reset();
       codeReader.current = null;
     }
+    setShowCamera(false);
   };
 
   const handleScanWithCamera = () => {
@@ -228,7 +230,6 @@ export default function ScannerForm() {
         formAction(formData);
     }
     stopCamera();
-    setShowCamera(false);
   };
 
 
@@ -245,7 +246,46 @@ export default function ScannerForm() {
         <CardContent>
             <form action={formAction} ref={formRef} className="space-y-4">
               <input type="hidden" name="capturedImage" value={capturedImage || ''} />
-              {showCamera ? (
+              {!showCamera && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="itemDescription">Item Description or Barcode</Label>
+                    <Textarea
+                      id="itemDescription"
+                      name="itemDescription"
+                      placeholder="e.g., 'plastic water bottle', '978-0321765723'"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                    />
+                  </div>
+    
+                  <div className="text-center text-sm text-muted-foreground my-2">OR</div>
+    
+                  <div className="space-y-2">
+                      <Label htmlFor="image-upload">Upload an Image</Label>
+                      <div className="relative">
+                          <Input id="image-upload" name="image" type="file" accept="image/*" className="pl-10" onChange={handleImageChange} ref={fileInputRef} />
+                          <Paperclip className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                      </div>
+                  </div>
+    
+                  {imagePreview && !capturedImage && (
+                      <div className="mt-4">
+                          <img src={imagePreview} alt="Image preview" className="rounded-lg max-h-48 w-auto mx-auto" />
+                      </div>
+                  )}
+                  
+                  <div className="flex flex-col md:flex-row gap-2 pt-2">
+                    <Button type="submit" className="w-full md:flex-1">Scan Item</Button>
+                    <Button type="button" variant="outline" onClick={handleScanWithCamera} className="w-full md:flex-1">
+                        <Video className="mr-2 h-4 w-4" />
+                        Scan with Camera
+                    </Button>
+                  </div>
+                </>
+              )}
+
+              {showCamera && (
                 <div className="relative">
                   {!capturedImage && (
                     <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" autoPlay muted playsInline />
@@ -255,7 +295,7 @@ export default function ScannerForm() {
                         <img src={capturedImage} alt="Captured preview" className="rounded-lg w-full" />
                       </div>
                   )}
-                  <Button variant="ghost" size="icon" className="absolute top-2 right-2 rounded-full bg-black/50 hover:bg-black/75 text-white z-10" onClick={() => { stopCamera(); setShowCamera(false); }}>
+                  <Button variant="ghost" size="icon" className="absolute top-2 right-2 rounded-full bg-black/50 hover:bg-black/75 text-white z-10" onClick={() => { stopCamera(); }}>
                       <X className="h-5 w-5" />
                   </Button>
                   <div className="flex gap-2 mt-2 justify-center">
@@ -284,43 +324,6 @@ export default function ScannerForm() {
                   )}
                   <canvas ref={canvasRef} className="hidden" />
                 </div>
-              ) : (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="itemDescription">Item Description or Barcode</Label>
-                    <Textarea
-                      id="itemDescription"
-                      name="itemDescription"
-                      placeholder="e.g., 'plastic water bottle', '978-0321765723'"
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                    />
-                  </div>
-    
-                  <div className="text-center text-sm text-muted-foreground my-2">OR</div>
-    
-                  <div className="space-y-2">
-                      <Label htmlFor="image-upload">Upload an Image</Label>
-                      <div className="relative">
-                          <Input id="image-upload" name="image" type="file" accept="image/*" className="pl-10" onChange={handleImageChange} ref={fileInputRef} />
-                          <Paperclip className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                      </div>
-                  </div>
-    
-                  {imagePreview && !showCamera && (
-                      <div className="mt-4">
-                          <img src={imagePreview} alt="Image preview" className="rounded-lg max-h-48 w-auto mx-auto" />
-                      </div>
-                  )}
-                  
-                  <div className="flex flex-col md:flex-row gap-2 pt-2">
-                    <Button type="submit" className="w-full md:flex-1">Scan Item</Button>
-                    <Button type="button" variant="outline" onClick={handleScanWithCamera} className="w-full md:flex-1">
-                        <Video className="mr-2 h-4 w-4" />
-                        Scan with Camera
-                    </Button>
-                  </div>
-                </>
               )}
           </form>
         </CardContent>
