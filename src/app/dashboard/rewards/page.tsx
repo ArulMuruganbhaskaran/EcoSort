@@ -32,7 +32,7 @@ const rewards = [
     id: 'badge-green-starter',
     title: "Digital Badge: 'Green Starter'",
     points: 500,
-    imageId: 'reward-badge-2',
+    imageId: 'reward-badge-starter',
   },
   {
     id: 'recharge-50',

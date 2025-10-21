@@ -21,26 +21,26 @@
     {
       "id": "reward-myntra",
       "description": "A Myntra fashion e-commerce voucher.",
-      "imageUrl": "https://images.unsplash.com/photo-1445205170230-053b83016050?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmYXNoaW9ufGVufDB8fHx8MTcyMjAwMjgxNHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1445205170230-053b83016050?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmYXNoaW9ufGVufDB8fHx8MTcyMjAwMjgxNHww&ixlib-rb-4.1.0&q=80&w=1080",
       "imageHint": "fashion shopping"
     },
     {
       "id": "reward-recharge",
       "description": "A mobile phone recharge voucher.",
-      "imageUrl": "https://images.unsplash.com/photo-1611606063065-ee7946f0787a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtb2JpbGUlMjBwaG9uZXxlbnwwfHx8fDE3MjIyNjU5MDR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1611606063065-ee7946f0787a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtb2JpbGUlMjBwaG9uZXxlbnwwfHx8fDE3MjIyNjU5MDR8MA&ixlib-rb-4.1.0&q=80&w=1080",
       "imageHint": "phone recharge"
     },
     {
       "id": "reward-badge-1",
       "description": "A digital badge for 'Eco-Warrior'.",
-      "imageUrl": "https://images.unsplash.com/photo-1528802704307-fb7d0f29ad0d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxicm9uemUlMjBtZWRhbHxlbnwwfHx8fDE3NjEwMjU2MjB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1528802704307-fb7d0f29ad0d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxicm9uemUlMjBtZWRhbHxlbnwwfHx8fDE3NjEwMjU2MjB8MA&ixlib-rb-4.1.0&q=80&w=1080",
       "imageHint": "bronze medal"
     },
     {
-      "id": "reward-badge-2",
-      "description": "A digital badge for 'Green Starter'.",
-      "imageUrl": "https://images.unsplash.com/photo-1599369939413-22159a68595a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxzaWx2ZXIlMjBtZWRhbHxlbnwwfHx8fDE3MjI1NTUzNTF8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "silver medal"
+      "id": "reward-badge-starter",
+      "description": "A simple green leaf badge for new starters.",
+      "imageUrl": "https://images.unsplash.com/photo-1505533321630-975218a5f66f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxncmVlbiUyMGxlYWZ8ZW58MHx8fHwxNzIyNTU3MjYyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "green leaf"
     },
     {
       "id": "education-plastic",
@@ -51,13 +51,13 @@
     {
       "id": "education-compost",
       "description": "A pile of rich compost with vegetable scraps.",
-      "imageUrl": "https://images.unsplash.com/photo-1730067933554-f13635cb2fc6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxjb21wb3N0JTIwcGlsZXxlbnwwfHx8fDE3NjEwMTQzNDB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1730067933554-f13635cb2fc6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxjb21wb3N0JTIwcGlsZXxlbnwwfHx8fDE3NjEwMTQzNDB8MA&ixlib-rb-4.1.0&q=80&w=1080",
       "imageHint": "compost pile"
     },
     {
       "id": "education-glass",
       "description": "Colorful glass jars and bottles sorted for recycling.",
-      "imageUrl": "https://images.unsplash.com/photo-1580116270858-8a0d62b15426?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxnbGFzcyUyMGphcnN8ZW58MHx8fHwxNzYxMDI2MTk5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1580116270858-8a0d62b15426?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxnbGFzcyUyMGphcnN8ZW58MHx8fHwxNzYxMDI2MTk5fDA&ixlib-rb-4.1.0&q=80&w=1080",
       "imageHint": "glass jars"
     },
     {
