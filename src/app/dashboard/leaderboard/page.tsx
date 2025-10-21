@@ -22,13 +22,13 @@ import {
 import { useToast } from '@/hooks/use-toast';
 
 const leaderboardData = [
-  { rank: 1, name: 'Alex Green', points: 12580, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026704d' },
-  { rank: 2, name: 'Samantha Bloom', points: 11230, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026705d' },
-  { rank: 3, name: 'Leo River', points: 10890, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026706d' },
+  { rank: 1, name: 'Aarav Sharma', points: 12580, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026704d' },
+  { rank: 2, name: 'Diya Patel', points: 11230, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026705d' },
+  { rank: 3, name: 'Vihaan Singh', points: 10890, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026706d' },
   { rank: 4, name: 'You', points: 9750, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026707d', isCurrentUser: true },
-  { rank: 5, name: 'Chloe Woods', points: 8540, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026708d' },
-  { rank: 6, name: 'David Stone', points: 7990, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026709d' },
-  { rank: 7, name: 'Maya Patel', points: 7500, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026710d' },
+  { rank: 5, name: 'Ananya Gupta', points: 8540, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026708d' },
+  { rank: 6, name: 'Advik Kumar', points: 7990, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026709d' },
+  { rank: 7, name: 'Priya Rao', points: 7500, avatar: 'https://i.pravatar.cc/40?u=a042581f4e29026710d' },
 ];
 
 function RankIcon({ rank }: { rank: number }) {
