@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { cn } from '@/lib/utils';
 
 type FormState = {
   data: SuggestWasteDisposalTipsOutput | null;
@@ -64,22 +65,26 @@ async function handleScanAction(
 function DisposalTip({ tip }: { tip: string }) {
     const lowerTip = tip.toLowerCase();
     let Icon = AlertCircle;
-    let colorClass = 'text-foreground';
+    let iconColorClass = 'text-slate-600 dark:text-slate-300';
+    let bgColorClass = 'bg-slate-100 dark:bg-slate-800';
   
     if (lowerTip.includes('recycl') || lowerTip.includes('blue bin')) {
       Icon = Recycle;
-      colorClass = 'text-blue-500';
+      iconColorClass = 'text-blue-600 dark:text-blue-300';
+      bgColorClass = 'bg-blue-100 dark:bg-blue-900/50';
     } else if (lowerTip.includes('organic') || lowerTip.includes('compost') || lowerTip.includes('green bin')) {
       Icon = Leaf;
-      colorClass = 'text-green-600';
+      iconColorClass = 'text-green-600 dark:text-green-300';
+      bgColorClass = 'bg-green-100 dark:bg-green-900/50';
     } else if (lowerTip.includes('non-recyclable') || lowerTip.includes('trash') || lowerTip.includes('landfill') || lowerTip.includes('garbage') || lowerTip.includes('black bin')) {
       Icon = Trash2;
-      colorClass = 'text-red-500';
+      iconColorClass = 'text-red-600 dark:text-red-300';
+      bgColorClass = 'bg-red-100 dark:bg-red-900/50';
     }
   
     return (
-      <li className={`flex items-start gap-3 p-3 rounded-md bg-muted/50`}>
-        <Icon className={`h-6 w-6 mt-1 flex-shrink-0 ${colorClass}`} />
+      <li className={cn(`flex items-start gap-3 p-3 rounded-lg`, bgColorClass)}>
+        <Icon className={cn(`h-6 w-6 mt-1 flex-shrink-0`, iconColorClass)} />
         <span className="flex-grow">{tip}</span>
       </li>
     );
@@ -331,13 +336,13 @@ export default function ScannerForm() {
       
       <div className="h-full">
         {state.data ? (
-          <Card className="bg-secondary/50 h-full">
+          <Card className="bg-transparent border-0 shadow-none h-full">
             <CardHeader>
               <CardTitle className="font-headline">Disposal Guidance</CardTitle>
               <CardDescription>Here are the suggested disposal methods for your item.</CardDescription>
             </CardHeader>
             <CardContent>
-              <ul className="space-y-2">
+              <ul className="space-y-3">
                 {state.data.suggestedDisposalMethods.map((tip, index) => (
                   <DisposalTip key={index} tip={tip} />
                 ))}
