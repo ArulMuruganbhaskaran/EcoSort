@@ -136,7 +136,6 @@ export default function ScannerForm() {
     }
     if (codeReader.current) {
       codeReader.current.reset();
-      codeReader.current = null;
     }
     setShowCamera(false);
   };
@@ -151,12 +150,9 @@ export default function ScannerForm() {
         videoEl.srcObject = stream;
         
         videoEl.oncanplay = () => {
-          // Double-check if videoEl is still valid before using it
-          if (!videoEl) return;
-          const localCodeReader = new BrowserMultiFormatReader();
-          codeReader.current = localCodeReader;
+          if (!videoEl || !codeReader.current) return;
   
-          localCodeReader.decodeFromStream(videoEl, stream, (result, err) => {
+          codeReader.current.decodeFromStream(videoEl, stream, (result, err) => {
             if (result && videoEl?.srcObject) { 
               setDescription(result.getText());
               stopCamera();
@@ -186,6 +182,9 @@ export default function ScannerForm() {
   
   useEffect(() => {
     if (showCamera && !capturedImage) {
+      if (!codeReader.current) {
+        codeReader.current = new BrowserMultiFormatReader();
+      }
       startCamera();
     }
   
