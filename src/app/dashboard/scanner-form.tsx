@@ -27,7 +27,15 @@ async function handleScanAction(
   formData: FormData
 ): Promise<FormState> {
   const itemDescription = formData.get('itemDescription') as string;
-  const imageFile = formData.get('image') as File;
+  let imageFile = formData.get('image') as File;
+
+  // Handle image captured from camera
+  const capturedImage = formData.get('capturedImage') as string;
+  if (capturedImage) {
+    const res = await fetch(capturedImage);
+    const blob = await res.blob();
+    imageFile = new File([blob], "capture.png", { type: "image/png" });
+  }
 
   if (!itemDescription && (!imageFile || imageFile.size === 0)) {
     return { data: null, error: "Please provide an item description or an image." };
@@ -94,6 +102,7 @@ export default function ScannerForm() {
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const capturedImageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (state.error) {
@@ -216,24 +225,11 @@ export default function ScannerForm() {
     startCamera();
   };
 
-  const useImage = () => {
-    if (!capturedImage || !formRef.current) return;
-  
-    fetch(capturedImage)
-      .then(res => res.blob())
-      .then(blob => {
-        const file = new File([blob], "capture.png", { type: "image/png" });
-        const dataTransfer = new DataTransfer();
-        dataTransfer.items.add(file);
-        
-        if (fileInputRef.current) {
-            fileInputRef.current.files = dataTransfer.files;
-        }
-
-        const formData = new FormData(formRef.current!);
-        formAction(formData);
-      });
-  
+  const useImageAndSubmit = () => {
+    if (capturedImageInputRef.current && formRef.current) {
+        capturedImageInputRef.current.value = capturedImage || '';
+        formRef.current.requestSubmit();
+    }
     stopCamera();
     setShowCamera(false);
   };
@@ -251,6 +247,7 @@ export default function ScannerForm() {
         </CardHeader>
         <CardContent>
             <form action={formAction} ref={formRef} className="space-y-4">
+              <input type="hidden" name="capturedImage" ref={capturedImageInputRef} />
               {showCamera ? (
                 <div className="relative">
                   {!capturedImage && (
@@ -275,7 +272,7 @@ export default function ScannerForm() {
                         <Button type="button" variant="outline" onClick={recaptureImage}>
                           Recapture
                         </Button>
-                        <Button type="button" onClick={useImage}>
+                        <Button type="button" onClick={useImageAndSubmit}>
                           Use Image &amp; Scan
                         </Button>
                       </>
