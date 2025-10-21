@@ -1,7 +1,8 @@
 
 'use client';
 
-import { useState, useTransition, useEffect, useRef, experimental_useFormStatus as useFormStatus } from 'react';
+import { useState, useTransition, useEffect, useRef } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Camera, Paperclip, Recycle, Trash2, Leaf, AlertCircle, Video, X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { BrowserMultiFormatReader, NotFoundException } from '@zxing/library';
 import { suggestWasteDisposalTips, SuggestWasteDisposalTipsOutput } from '@/ai/flows/suggest-waste-disposal-tips';
@@ -122,7 +123,7 @@ export default function ScannerForm() {
     }
   }, [state, toast]);
 
-  const handleAction = async (formData: FormData) => {
+  const handleAction = (formData: FormData) => {
     startTransition(async () => {
       const itemDescription = formData.get('itemDescription') as string;
       const imageFile = formData.get('image') as File | null;
@@ -182,6 +183,7 @@ export default function ScannerForm() {
 
     const startScan = async () => {
       try {
+        // Use decodeFromVideoDevice for more reliable stream handling
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         if (isCancelled) {
           stream.getTracks().forEach(track => track.stop());
@@ -190,7 +192,9 @@ export default function ScannerForm() {
         setHasCameraPermission(true);
 
         if (videoRef.current) {
-          // Use decodeFromVideoDevice for more reliable stream handling
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+          
           codeReader.current.decodeFromVideoDevice(undefined, videoRef.current, (result, err) => {
             if (result) {
               setDescription(result.getText());
@@ -415,3 +419,5 @@ export default function ScannerForm() {
     </div>
   );
 }
+
+    
